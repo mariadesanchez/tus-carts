@@ -436,8 +436,12 @@
     // Por producto: hoy en cada tienda y mínimo de 30 días en cada tienda (online o sucursal)
     const info = prods.map(p => {
       const rs = (porE.get(p.ean) || []).filter(r => v(r) > 0 && !FUERA.has(r.super)), hoy = {}, min = {};
+      // Precio de hoy de cada tienda: su registro MÁS RECIENTE (si sigue vigente), no el más barato de los últimos días:
+      // si ayer terminó una oferta y hoy hay otra, vale la de hoy (igual que la comparación de la lista)
+      const ult = {};
+      rs.forEach(r => { const u = ult[r.super]; if (!u || r.hasta > u.hasta || (r.hasta === u.hasta && r.fecha > u.fecha)) ult[r.super] = r; });
+      Object.values(ult).forEach(r => { if (r.hasta >= ayer) hoy[r.super] = { p: v(r), reg: r.precio > 0 ? r.precio : v(r), of: r.precio_promo && r.precio_promo < r.precio - 0.5, promo: r.promo || '' }; });
       rs.forEach(r => {
-        if (r.hasta >= ayer && (!hoy[r.super] || v(r) < hoy[r.super].p)) hoy[r.super] = { p: v(r), reg: r.precio > 0 ? r.precio : v(r), of: r.precio_promo && r.precio_promo < r.precio - 0.5, promo: r.promo || '' };
         const m = min[r.super];
         if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso(), promo: r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.promo : '' };
         else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (r.hasta > m.b) m.b = r.hasta < ayer ? r.hasta : hoyIso(); }
