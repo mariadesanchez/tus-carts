@@ -124,6 +124,7 @@
   .tcb-gh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:14px 4px 6px;padding:8px 12px;border-radius:12px;
     background:color-mix(in srgb,var(--grape,#FF2E7E) 8%,var(--card,#fff));font-size:13px;color:var(--muted,#666)}
   .tcb-gh b{font-size:15px;color:var(--ink,#1b2140)}
+  .tcb-info{color:var(--muted,#777);font-size:13px}
   .tcb-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 2px}
   .tcb-chip{appearance:none;font:inherit;cursor:pointer;font-size:13.5px;font-weight:800;padding:6px 13px;border-radius:999px;color:var(--ink,#1b2140);
     background:var(--card,#fff);border:2px solid color-mix(in srgb,var(--grape,#FF2E7E) 16%,var(--line,#eee));border-bottom-width:4px}
@@ -425,9 +426,9 @@
   }
 
   // ---------- Siempre los mejores precios: ahorro de la lista en una tienda, por prioridad ----------
-  // 1) En oferta hoy en la tienda   2) Más barato hoy en otra tienda   3) Su mejor día en la tienda   4) Su mejor día en otra tienda
-  // Todo contra el precio normal de hoy en la tienda elegida. Cada producto entra en una sola categoría (la primera que le toca).
-  // Debajo, las cards de cada producto agrupadas por la tienda donde conviene comprarlo.
+  // Estrategia: toda la lista en UNA tienda (la elegida), cada producto en el día justo:
+  // en oferta hoy → comprá hoy; tuvo una oferta más baja en 30 días → esperá la oferta; sin ofertas → comprá hoy.
+  // Ahorro contra el precio normal de hoy en esa tienda. Las otras tiendas, solo como dato informativo.
   const SUPERS = new Set(['coto', 'carrefour', 'changomas', 'vea', 'jumbo', 'disco', 'dia']);
   function ahorroPorTienda(prods, porE, sepaMin, volver) {
     const v = r => (r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.precio_promo : r.precio);
@@ -467,14 +468,17 @@
         const h = hoy[k];
         if (!h) { fuera.push({ p, hoy, conH }); return; }
         const q = p.qty; base += h.reg * q;
-        if (h.of) { xs.push({ p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * q }); return; }
-        let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < h.p - 0.5 && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
-        if (o) { xs.push({ p, cat: 1, kc: o.k, precio: o.p, h, o, ah: (h.p - o.p) * q }); return; }
+        // La estrategia es UNA tienda (la elegida) en el día justo: 0) en oferta hoy → comprá hoy;
+        // 2) tuvo una oferta más baja en los últimos 30 días → esperá la oferta; 4) sin ofertas → comprá hoy.
+        // Las otras tiendas quedan como dato informativo (x.otra), no cambian la recomendación.
+        let x;
         const mk = min[k];
-        if (mk && mk.p < h.p - 0.5) { xs.push({ p, cat: 2, kc: k, precio: mk.p, h, w: mk, ah: (h.p - mk.p) * q }); return; }
-        let w = null; Object.entries(min).forEach(([k2, y]) => { if (rubro(k2) && y.p < h.p - 0.5 && (!w || y.p < w.p)) w = Object.assign({ k: k2 }, y); });
-        if (w) { xs.push({ p, cat: 3, kc: w.k, precio: w.p, h, w, ah: (h.p - w.p) * q }); return; }
-        xs.push({ p, cat: 4, kc: k, precio: h.p, h, ah: 0 });
+        if (h.of) x = { p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * q };
+        else if (mk && mk.p < h.p - 0.5) x = { p, cat: 2, kc: k, precio: mk.p, h, w: mk, ah: (h.p - mk.p) * q };
+        else x = { p, cat: 4, kc: k, precio: h.p, h, ah: 0 };
+        let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < x.precio - 0.5 && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
+        if (o) { x.otra = o; x.extra = (x.precio - o.p) * q; }
+        xs.push(x);
       });
       const suma = c => xs.filter(x => x.cat === c).reduce((a, x) => a + x.ah, 0), n = c => xs.filter(x => x.cat === c).length;
       const tot = xs.reduce((a, x) => a + x.ah, 0);
@@ -489,26 +493,27 @@
       }
       const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
       const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      [['🔥 Comprando hoy en ' + nom(k), 0], ['🛒 Comprando hoy en otras tiendas', 1], ['⏳ Esperando la oferta en ' + nom(k), 2], ['📅 Esperando la oferta en otras tiendas', 3]].forEach(([t, c]) => {
+      [['🔥 En oferta hoy: comprá hoy', 0], ['⏳ Esperando la oferta en ' + nom(k), 2]].forEach(([t, c]) => {
         if (!n(c)) return; const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
       });
-      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas para esperar, compralos hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
+      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
-      card.appendChild(el('div', 'tch-s', 'Cada producto cuenta una sola vez, en este orden: si hoy está en oferta en ' + nom(k) + ', se compra hoy; si no, si hoy está más barato en otra tienda; si no, si tuvo una oferta más baja en los últimos ' + DIAS + ' días en ' + nom(k) + ' o en otra tienda, conviene esperar.'));
+      const conOtra = xs.filter(x => x.otra), extra = conOtra.reduce((a, x) => a + x.extra, 0);
+      if (conOtra.length) { const r = el('div', 'tcb-r tcb-info'); r.append('🛒 Dato: si además comprás en otras tiendas, hoy ahorrarías ', el('b', '', fmt(extra)), ' más en ' + conOtra.length + (conOtra.length === 1 ? ' producto' : ' productos') + ' (sin contar envíos).'); card.appendChild(r); }
+      card.appendChild(el('div', 'tch-s', 'Todo en ' + nom(k) + ', cada producto en el día justo: si hoy está en oferta, comprá hoy; si en los últimos ' + DIAS + ' días tuvo una oferta más baja, esperá la oferta; si no tuvo ofertas, comprá hoy.'));
       zona.appendChild(card);
       // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
       const tarjeta = x => {
         const { p, cat, kc, h } = x, c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
         c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
-        const ok = cat === 0 || cat === 1 || cat === 4;
+        const ok = cat === 0 || cat === 4;
         const st = el('div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
-        st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 1 ? '🛒 Hoy más barato en ' + nom(kc) : cat === 4 ? '✓ Sin ofertas en ' + DIAS + ' días' : '⏳ Esperá la oferta en ' + nom(kc);
+        st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 4 ? '✓ Sin ofertas en ' + DIAS + ' días' : '⏳ Esperá la oferta en ' + nom(kc);
         c.appendChild(st);
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
           const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(kc)));
           if (cat === 0) w.append(' · normal ', el('s', '', fmt(h.reg)));
-          if (cat === 1) w.append(' · en ' + nom(k) + ' ', el('s', '', fmt(h.p)));
           r1.appendChild(w); c.appendChild(r1);
         } else {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(h.p)));
@@ -518,8 +523,8 @@
           if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           r2.appendChild(w2); c.appendChild(r2);
         }
+        if (x.otra) { const d = el('div', 'tcm-w tcb-info'); d.append('🛒 Dato: hoy ', el('b', '', fmt(x.otra.p)), ' en ' + nom(x.otra.k)); c.appendChild(d); }
         const tip = cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
-          : cat === 1 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + ' frente a ' + nom(k) + '.'
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
           : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
         c.append(el('div', 'tcm-tip', tip), el('div', 'tcm-more', 'Ver gráfico ›'));
@@ -527,13 +532,13 @@
         c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         return c;
       };
-      const grupos = new Map(); xs.forEach(x => (grupos.get(x.kc) || grupos.set(x.kc, []).get(x.kc)).push(x));
-      [...grupos.entries()].map(([kk, ys]) => [kk, ys, ys.reduce((a, x) => a + x.ah, 0)])
-        .sort((u, w) => (w[0] === k) - (u[0] === k) || w[2] - u[2]).forEach(([kk, ys, sub]) => {
-          const gh = el('div', 'tcb-gh'); gh.append(el('b', '', '🛒 ' + nom(kk)), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
-          zona.appendChild(gh);
-          ys.sort((u, w) => (u.cat === 4 ? 1.5 : u.cat) - (w.cat === 4 ? 1.5 : w.cat) || w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
-        });
+      [[0, '🔥 Comprá hoy, en oferta'], [2, '⏳ Esperá la oferta'], [4, '✓ Comprá hoy, sin ofertas en ' + DIAS + ' días']].forEach(([c, t]) => {
+        const ys = xs.filter(x => x.cat === c); if (!ys.length) return;
+        const sub = ys.reduce((a, x) => a + x.ah, 0);
+        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
+        zona.appendChild(gh);
+        ys.sort((u, w) => w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
+      });
       if (fuera.length) {
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', 'No están hoy en ' + nom(k)), el('span', '', fuera.length + (fuera.length === 1 ? ' producto' : ' productos'))); zona.appendChild(gh);
         fuera.forEach(({ p, hoy, conH }) => {
