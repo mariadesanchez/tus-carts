@@ -320,7 +320,7 @@
 
   // ---------- Siempre los mejores precios de una lista ----------
   let ultMejores = null;
-  // Precios Claros (SEPA): el precio más bajo de cada producto en cada cadena desde "desde" (sucursal, con promos válidas)
+  // Precios Claros (SEPA): la mejor OFERTA de cada producto en cada cadena desde "desde" (sucursal, solo promos válidas)
   async function leerSepaMin(sb, eans, desde) {
     const sepaMin = new Map();   // ean|cadena -> { p, a, b, promo }
     try {
@@ -330,9 +330,10 @@
           if (error) throw error;
           (data || []).forEach(r => {
             if (FUERA.has(r.cadena)) return; sepaFix(r);
-            const p = Math.min(r.precio || Infinity, r.promo_precio || Infinity); if (!isFinite(p) || p <= 0) return;
+            if (!(r.promo_precio > 0)) return;   // solo ofertas (sepaFix ya descartó las que no sirven)
+            const p = r.promo_precio;
             const k = r.ean + '|' + r.cadena, m = sepaMin.get(k);
-            if (!m || p < m.p - 0.5) sepaMin.set(k, { p, a: r.fecha, b: r.fecha, promo: r.promo_precio && r.promo_precio < (r.precio || Infinity) - 0.5 ? (r.promo || '') : '' });
+            if (!m || p < m.p - 0.5) sepaMin.set(k, { p, a: r.fecha, b: r.fecha, promo: r.promo || '' });
             else if (Math.abs(p - m.p) <= 0.5 && dia(r.fecha) <= dia(m.b) + 1) m.b = r.fecha;
           });
           if (!data || data.length < 1000) break;
@@ -441,9 +442,11 @@
       const ult = {};
       rs.forEach(r => { const u = ult[r.super]; if (!u || r.hasta > u.hasta || (r.hasta === u.hasta && r.fecha > u.fecha)) ult[r.super] = r; });
       Object.values(ult).forEach(r => { if (r.hasta >= ayer) hoy[r.super] = { p: v(r), reg: r.precio > 0 ? r.precio : v(r), of: r.precio_promo && r.precio_promo < r.precio - 0.5, promo: r.promo || '' }; });
-      rs.forEach(r => {
+      // Mejor oferta de los últimos 30 días en cada tienda: SOLO precios en oferta (un precio normal más viejo y más bajo,
+      // por la inflación, no es una oferta y no es motivo para esperar)
+      rs.filter(r => r.precio_promo && r.precio_promo < r.precio - 0.5).forEach(r => {
         const m = min[r.super];
-        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso(), promo: r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.promo : '' };
+        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso(), promo: r.promo || '' };
         else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (r.hasta > m.b) m.b = r.hasta < ayer ? r.hasta : hoyIso(); }
       });
       sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && (!min[k] || m.p < min[k].p - 0.5)) min[k] = { p: m.p, a: m.a, b: m.b, suc: true, promo: m.promo }; });
@@ -486,12 +489,12 @@
       }
       const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
       const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      [['🔥 Comprando hoy en ' + nom(k), 0], ['🛒 Comprando hoy en otras tiendas', 1], ['⏰ Comprando en ' + nom(k) + ' en su mejor día', 2], ['📅 Comprando en otras tiendas en su mejor día', 3]].forEach(([t, c]) => {
+      [['🔥 Comprando hoy en ' + nom(k), 0], ['🛒 Comprando hoy en otras tiendas', 1], ['⏳ Esperando la oferta en ' + nom(k), 2], ['📅 Esperando la oferta en otras tiendas', 3]].forEach(([t, c]) => {
         if (!n(c)) return; const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
       });
-      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Hoy ya están a su mejor precio (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
+      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas para esperar, compralos hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
-      card.appendChild(el('div', 'tch-s', 'Cada producto cuenta una sola vez, en este orden: oferta hoy en ' + nom(k) + ', más barato hoy en otra tienda, su mejor día en ' + nom(k) + ' y su mejor día en otra tienda (últimos ' + DIAS + ' días).'));
+      card.appendChild(el('div', 'tch-s', 'Cada producto cuenta una sola vez, en este orden: si hoy está en oferta en ' + nom(k) + ', se compra hoy; si no, si hoy está más barato en otra tienda; si no, si tuvo una oferta más baja en los últimos ' + DIAS + ' días en ' + nom(k) + ' o en otra tienda, conviene esperar.'));
       zona.appendChild(card);
       // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
       const tarjeta = x => {
@@ -499,7 +502,7 @@
         c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
         const ok = cat === 0 || cat === 1 || cat === 4;
         const st = el('div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
-        st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 1 ? '🛒 Hoy más barato en ' + nom(kc) : cat === 4 ? '✓ Hoy está a su mejor precio' : '⏳ Esperá la oferta en ' + nom(kc);
+        st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 1 ? '🛒 Hoy más barato en ' + nom(kc) : cat === 4 ? '✓ Sin ofertas en ' + DIAS + ' días' : '⏳ Esperá la oferta en ' + nom(kc);
         c.appendChild(st);
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
@@ -511,13 +514,13 @@
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(h.p)));
           const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta'); r1.appendChild(w); c.appendChild(r1);
           const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(x.precio)));
-          const w2 = el('div', 'tcm-w'); w2.append('Su mejor precio: ', el('b', '', nom(kc)), ' ' + rango(x.w.a, x.w.b));
+          const w2 = el('div', 'tcm-w'); w2.append('Estuvo en oferta en ', el('b', '', nom(kc)), ' ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) ? ' (' + corta(x.w.promo) + ')' : ''));
           if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           r2.appendChild(w2); c.appendChild(r2);
         }
         const tip = cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
           : cat === 1 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + ' frente a ' + nom(k) + '.'
-          : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no estuvo más barato.'
+          : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
           : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
         c.append(el('div', 'tcm-tip', tip), el('div', 'tcm-more', 'Ver gráfico ›'));
         const ir = () => abrir(p.ean, p.name, p.img, volver);
