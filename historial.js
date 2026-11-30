@@ -121,31 +121,9 @@
   .tcb-av b{display:block;color:#A35F00;font-size:14.5px;margin-bottom:2px}
   .tcb-chip small{font-size:11.5px;font-weight:700;opacity:.7}
   .tcb-suc{display:inline-block;padding:1px 7px;border-radius:8px;background:#E6F0FF;color:#1D4ED8;font-size:11.5px;font-weight:800;white-space:nowrap}
-  .tcs-lbl{font-size:12.5px;font-weight:800;color:var(--muted,#777);margin:12px 2px 0}
-  .tct-par{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px;align-items:start}
-  .tct{background:#fff;color:#1b2140;border-radius:6px;padding:12px 9px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
-    box-shadow:0 2px 0 rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.10);border-top:5px solid #9C95A6;position:relative;min-width:0}
-  .tct.sc{border-top-color:#7CB342;background:#FBFFF5}
-  .tct::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:radial-gradient(circle at 5px -1px,transparent 5px,#fff 5.5px) 0 0/10px 6px repeat-x}
-  .tct.sc::after{background:radial-gradient(circle at 5px -1px,transparent 5px,#FBFFF5 5.5px) 0 0/10px 6px repeat-x}
-  .tct-h{font-family:inherit;font-weight:900;font-size:13px;text-align:center;text-transform:uppercase;letter-spacing:.03em}
-  .tct.sc .tct-h{color:#3F7A12}
-  .tct-sub{text-align:center;font-size:10.5px;color:#777;margin:2px 0 8px;padding-bottom:7px;border-bottom:1.5px dashed #ccc}
-  .tct-l{display:grid;gap:1px;padding:4px 0;line-height:1.25;border-bottom:1px dotted #e3e3e3}
-  .tct-l.mas{display:none}.tct-par.todo .tct-l.mas{display:grid}
-  .tct-n{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10.5px;color:#555}
-  .tct-p{white-space:nowrap;font-weight:800;text-align:right;font-size:12px}.tct-p small{font-size:9.5px;font-weight:800;color:#3F7A12}
-  .tct-t{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px;padding-top:7px;border-top:1.5px dashed #ccc;font-size:11px;font-weight:800}
-  .tct-t b{font-size:15px;font-weight:900}.tct.sc .tct-t b{color:#3F7A12}
-  .tct-mas{appearance:none;display:block;margin:10px auto 0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:none;border:0;color:var(--grape,#E2367F)}
   .tcb-gh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:14px 4px 6px;padding:8px 12px;border-radius:12px;
     background:color-mix(in srgb,var(--grape,#FF2E7E) 8%,var(--card,#fff));font-size:13px;color:var(--muted,#666)}
   .tcb-gh b{font-size:15px;color:var(--ink,#1b2140)}
-  .tcb-lib{appearance:none;width:100%;background:none;border:0;border-top:1px dashed var(--line,#eee);font:inherit;color:inherit;text-align:left;cursor:pointer}
-  .tcb-lib span::after{content:" ›";color:var(--muted,#999)}.tcb-lib.ab span::after{content:" ⌄"}
-  .tcb-det{padding:2px 0 6px}
-  .tcb-dl{padding:5px 2px;border-bottom:1px dotted var(--line,#eee);font-size:13px}.tcb-dl span{display:block;font-weight:700}
-  .tcb-dl small{color:var(--muted,#777);font-size:12px}
   .tcb-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 2px}
   .tcb-chip{appearance:none;font:inherit;cursor:pointer;font-size:13.5px;font-weight:800;padding:6px 13px;border-radius:999px;color:var(--ink,#1b2140);
     background:var(--card,#fff);border:2px solid color-mix(in srgb,var(--grape,#FF2E7E) 16%,var(--line,#eee));border-bottom-width:4px}
@@ -340,7 +318,7 @@
     cuerpo.appendChild(sec);
   }
 
-  // ---------- Mejores precios de una lista: para cada producto, el precio más bajo que tuvo, en qué tienda y cuándo ----------
+  // ---------- Siempre los mejores precios de una lista ----------
   let ultMejores = null;
   // Precios Claros (SEPA): el precio más bajo de cada producto en cada cadena desde "desde" (sucursal, con promos válidas)
   async function leerSepaMin(sb, eans, desde) {
@@ -415,7 +393,7 @@
     (items || []).forEach(it => { const e = String(it.ean || '').replace(/\D/g, ''); if (/^\d{6,14}$/.test(e) && !vistos.has(e)) { vistos.add(e); prods.push({ ean: e, name: it.name || it.nombre || 'Producto', img: it.img || it.imagen || '', qty: Math.max(1, parseInt(it.qty || it.cantidad, 10) || 1) }); } });
     const ov = el('div', 'tch-ov'), m = el('div', 'tch-m'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
     const x = el('button', 'tch-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrar);
-    const hd = el('div'); const tt = el('div', 'tch-t'); tt.innerHTML = COPA + ' Mejores precios'; tt.style.display = 'flex'; tt.style.alignItems = 'center'; tt.style.gap = '8px';
+    const hd = el('div'); const tt = el('div', 'tch-t'); tt.innerHTML = COPA + ' Siempre los mejores precios'; tt.style.display = 'flex'; tt.style.alignItems = 'center'; tt.style.gap = '8px';
     hd.append(tt, el('div', 'tch-s', (titulo ? titulo + ' · ' : '') + prods.length + (prods.length === 1 ? ' producto' : ' productos') + ' · últimos ' + DIAS + ' días'));
     hd.style.paddingRight = '40px';
     const cuerpo = el('div'); cuerpo.appendChild(el('div', 'tch-msg', 'Analizando el historial de cada producto…'));
@@ -439,94 +417,33 @@
     const sepaMin = await leerSepaMin(sb, prods.map(p => p.ean), desde);
     if (abierto !== ov) return;
     const porE = new Map(); filas.forEach(r => { if (!porE.has(r.ean)) porE.set(r.ean, []); porE.get(r.ean).push(r); });
-    const an = prods.map(p => Object.assign({ p }, { a: analizar(porE.get(p.ean) || []) }));
-    const conH = an.filter(x => x.a), sinH = an.filter(x => !x.a);
-    const enMin = conH.filter(x => x.a.hoy && x.a.actual && x.a.hoy.p <= x.a.min * 1.02 + 0.5);
-    const esperar = conH.filter(x => enMin.indexOf(x) < 0).sort((a, b) => ((b.a.hoy ? b.a.hoy.p / b.a.min : 9) - (a.a.hoy ? a.a.hoy.p / a.a.min : 9)));
     cuerpo.innerHTML = '';
-    // Resumen en tres "fichas" de colores: tocar una lleva a su sección
-    const tiles = el('div', 'tcm-tiles'), secs = {};
-    const ficha = (cls, n, txt) => { if (!n) return; const t = el('button', 'tcm-tile ' + cls); t.type = 'button'; t.append(el('b', '', String(n)), el('span', '', txt)); t.addEventListener('click', () => secs[cls] && secs[cls].scrollIntoView({ behavior: 'smooth', block: 'start' })); tiles.appendChild(t); };
-    ficha('ok', enMin.length, enMin.length === 1 ? 'para comprar hoy' : 'para comprar hoy');
-    ficha('esp', esperar.length, 'conviene esperar');
-    ficha('sin', sinH.length, 'sin historial aún');
-    cuerpo.appendChild(ahorroPorTienda(prods, porE, sepaMin));
-    cuerpo.appendChild(tiles);
-    const donde = a => {
-      const hoyF = a.actual ? a.fin : null, porK = [];
-      a.vent.forEach(w => { let g = porK.find(x => x.k === w.k); if (!g) porK.push(g = { k: w.k, ws: [] }); g.ws.push(w); });
-      const tramo = w => (hoyF && w.b === hoyF) ? (w.a === w.b ? 'hoy' : 'desde el ' + ddmm(w.a)) : rangoCorto(w.a, w.b);
-      return porK.slice(0, 2).map(g => nom(g.k) + ' ' + g.ws.sort((x, y) => (x.a < y.a ? -1 : 1)).slice(0, 2).map(tramo).join(' y ')).join(' · ') + (porK.length > 2 ? ' y otras' : '');
-    };
-    const tarjeta = ({ p, a }, cls) => {
-      const c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
-      const ph = el('div', 'tch-ph'); if (p.img) { const i = el('img'); i.src = p.img; i.alt = ''; i.onerror = () => { ph.textContent = '🛒'; }; ph.appendChild(i); } else ph.textContent = '🛒';
-      const hoyOk = a && a.hoy && a.actual, dif = hoyOk ? a.hoy.p / a.min - 1 : null;
-      c.append(ph, el('div', 'tcm-n', p.name));
-      const st = el('div', 'tcm-st ' + cls);
-      st.textContent = cls === 'ok' ? (a.hoy.of ? '🔥 En oferta · compralo hoy' : '✓ Compralo hoy') : cls === 'esp' ? '⏳ Conviene esperar' : 'Todavía sin historial';
-      c.appendChild(st);
-      if (a) {
-        if (cls === 'ok') {
-          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(a.hoy.p)));
-          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(a.hoy.k)), ' · su precio más bajo');
-          r1.appendChild(w); c.appendChild(r1);
-          if (a.max > a.min + 0.5) { const w2 = el('div', 'tcm-w'); w2.append('Llegó a costar ', el('s', '', fmt(a.max)), ' en ' + nom(a.maxR.super) + ' el ' + ddmm(a.maxR.fecha)); c.appendChild(w2); }
-        } else {
-          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', hoyOk ? fmt(a.hoy.p) : '—'));
-          const w = el('div', 'tcm-w'); if (hoyOk) w.append('Hoy en ', el('b', '', nom(a.hoy.k)), ' · ' + Math.round(dif * 100) + '% más caro'); else w.textContent = 'No lo vemos desde el ' + ddmm(a.fin);
-          r1.appendChild(w); c.appendChild(r1);
-          const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(a.min)));
-          const w2 = el('div', 'tcm-w'); w2.append('Mejor precio: ', el('b', '', donde(a))); r2.appendChild(w2); c.appendChild(r2);
-        }
-        let tip;
-        if (cls === 'ok') tip = '👉 Compralo hoy en ' + nom(a.hoy.k) + (a.hoy.of ? ': está en oferta y es lo más barato que lo vimos.' : ': es lo más barato que lo vimos.');
-        else if (a.lider && a.lider.d / a.lider.tot >= 0.6) tip = '👉 Suele estar más barato en ' + nom(a.lider.k) + ' (' + a.lider.d + ' de ' + a.lider.tot + ' días). Esperá una oferta ahí: ya estuvo a ' + fmt(a.min) + '.';
-        else tip = '👉 Si podés esperar, apuntá a ' + fmt(a.min) + ': ya estuvo a ese precio.';
-        c.append(el('div', 'tcm-tip', tip), el('div', 'tcm-more', 'Ver gráfico ›'));
-      } else c.appendChild(el('div', 'tcm-w', 'Empezamos a guardar su precio todos los días. En unos días vas a ver acá cuándo conviene comprarlo.'));
-      const ir = () => abrir(p.ean, p.name, p.img, volver);
-      c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
-      return c;
-    };
-    // Tienda de cada card: dónde comprarlo hoy, o dónde tuvo su precio más bajo
-    const tiendaDe = (x, cls) => cls === 'ok' ? x.a.hoy.k : (x.a.vent.slice().sort((u, v) => u.p - v.p || (u.b > v.b ? -1 : 1))[0] || {}).k;
-    const seccion = (cls, titulo, xs) => {
-      if (!xs.length) return;
-      const h = el('div', 'tcm-sec ' + cls); h.append(titulo, el('i', '', String(xs.length))); secs[cls] = h; cuerpo.appendChild(h);
-      if (cls === 'sin') { xs.forEach(x => cuerpo.appendChild(tarjeta(x, cls))); return; }
-      // Agrupadas por tienda: primero la que tiene más productos
-      const g = new Map(); xs.forEach(x => { const k = tiendaDe(x, cls) || '?'; (g.get(k) || g.set(k, []).get(k)).push(x); });
-      [...g.entries()].sort((u, v) => v[1].length - u[1].length).forEach(([k, ys]) => {
-        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', '🛒 ' + (k === '?' ? 'Otras' : nom(k))), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (cls === 'ok' ? ' para comprar hoy' : ' · su mejor precio fue acá')));
-        cuerpo.appendChild(gh); ys.forEach(x => cuerpo.appendChild(tarjeta(x, cls)));
-      });
-    };
-    seccion('ok', 'Comprá hoy', enMin);
-    seccion('esp', 'Conviene esperar', esperar);
-    seccion('sin', 'Sin historial todavía', sinH);
-    cuerpo.appendChild(el('div', 'tch-n', 'Precio más bajo de los últimos ' + DIAS + ' días entre todas las tiendas donde vimos el producto, con la oferta aplicada. Tocá un producto para ver su gráfico.'));
+    const caja = ahorroPorTienda(prods, porE, sepaMin, volver);
+    if (caja.childElementCount) cuerpo.appendChild(caja);
+    else cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no hay precios de hoy para estos productos. Se guardan todos los días desde que están en la lista.'));
   }
 
-  // ---------- Ahorro de la lista en una tienda, por prioridad ----------
+  // ---------- Siempre los mejores precios: ahorro de la lista en una tienda, por prioridad ----------
   // 1) En oferta hoy en la tienda   2) Más barato hoy en otra tienda   3) Su mejor día en la tienda   4) Su mejor día en otra tienda
   // Todo contra el precio normal de hoy en la tienda elegida. Cada producto entra en una sola categoría (la primera que le toca).
+  // Debajo, las cards de cada producto agrupadas por la tienda donde conviene comprarlo.
   const SUPERS = new Set(['coto', 'carrefour', 'changomas', 'vea', 'jumbo', 'disco', 'dia']);
-  function ahorroPorTienda(prods, porE, sepaMin) {
+  function ahorroPorTienda(prods, porE, sepaMin, volver) {
     const v = r => (r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.precio_promo : r.precio);
     const ayer = isoDe(dia(hoyIso()) - 1);
     const rango = (a, b) => a === b ? 'el ' + ddmm(a) : 'del ' + ddmm(a) + ' al ' + ddmm(b);
+    const corta = t => String(t || '').split(' · ')[0].trim().slice(0, 22);
     // Por producto: hoy en cada tienda y mínimo de 30 días en cada tienda (online o sucursal)
     const info = prods.map(p => {
       const rs = (porE.get(p.ean) || []).filter(r => v(r) > 0 && !FUERA.has(r.super)), hoy = {}, min = {};
       rs.forEach(r => {
         if (r.hasta >= ayer && (!hoy[r.super] || v(r) < hoy[r.super].p)) hoy[r.super] = { p: v(r), reg: r.precio > 0 ? r.precio : v(r), of: r.precio_promo && r.precio_promo < r.precio - 0.5, promo: r.promo || '' };
         const m = min[r.super];
-        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso() };
+        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso(), promo: r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.promo : '' };
         else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (r.hasta > m.b) m.b = r.hasta < ayer ? r.hasta : hoyIso(); }
       });
-      sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && (!min[k] || m.p < min[k].p - 0.5)) min[k] = { p: m.p, a: m.a, b: m.b, suc: true }; });
-      return { p, hoy, min };
+      sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && (!min[k] || m.p < min[k].p - 0.5)) min[k] = { p: m.p, a: m.a, b: m.b, suc: true, promo: m.promo }; });
+      return { p, hoy, min, conH: rs.length > 0 || [...sepaMin.keys()].some(k => k.startsWith(p.ean + '|')) };
     });
     const cuenta = {}; info.forEach(x => Object.keys(x.hoy).forEach(k => { cuenta[k] = (cuenta[k] || 0) + 1; }));
     const orden = Object.keys(cuenta).sort((a, b) => (b === 'coto') - (a === 'coto') || cuenta[b] - cuenta[a]);
@@ -534,222 +451,103 @@
     if (!orden.length) return caja;
     const chips = el('div', 'tcb-chips'), zona = el('div');
     caja.append(chips, zona);
+    const foto = p => { const ph = el('div', 'tch-ph'); if (p.img) { const i = el('img'); i.src = p.img; i.alt = ''; i.onerror = () => { ph.textContent = '🛒'; }; ph.appendChild(i); } else ph.textContent = '🛒'; return ph; };
     const pintar = k => {
       [...chips.children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
       const rubro = k2 => k2 !== k && SUPERS.has(k) === SUPERS.has(k2);
-      const G = [[], [], [], []], fuera = []; let base = 0;
-      info.forEach(({ p, hoy, min }) => {
-        const h = hoy[k]; if (!h) { fuera.push(p); return; }
+      const xs = [], fuera = []; let base = 0;
+      info.forEach(({ p, hoy, min, conH }) => {
+        const h = hoy[k];
+        if (!h) { fuera.push({ p, hoy, conH }); return; }
         const q = p.qty; base += h.reg * q;
-        if (h.of) { G[0].push({ p, ah: (h.reg - h.p) * q, txt: 'hoy ' + fmt(h.p) + (h.promo ? ' · ' + String(h.promo).split(' · ')[0].slice(0, 20) : '') + ' (normal ' + fmt(h.reg) + ')' }); return; }
-        let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < h.p - 0.5 && (!o || y.p < o.p)) o = { k: k2, p: y.p }; });
-        if (o) { G[1].push({ p, ah: (h.p - o.p) * q, txt: 'hoy ' + fmt(o.p) + ' en ' + nom(o.k) + ' (en ' + nom(k) + ' ' + fmt(h.p) + ')' }); return; }
+        if (h.of) { xs.push({ p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * q }); return; }
+        let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < h.p - 0.5 && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
+        if (o) { xs.push({ p, cat: 1, kc: o.k, precio: o.p, h, o, ah: (h.p - o.p) * q }); return; }
         const mk = min[k];
-        if (mk && mk.p < h.p - 0.5) { G[2].push({ p, ah: (h.p - mk.p) * q, txt: fmt(mk.p) + ' ' + rango(mk.a, mk.b) + (mk.suc ? ' 🏬' : '') + ' (hoy ' + fmt(h.p) + ')' }); return; }
+        if (mk && mk.p < h.p - 0.5) { xs.push({ p, cat: 2, kc: k, precio: mk.p, h, w: mk, ah: (h.p - mk.p) * q }); return; }
         let w = null; Object.entries(min).forEach(([k2, y]) => { if (rubro(k2) && y.p < h.p - 0.5 && (!w || y.p < w.p)) w = Object.assign({ k: k2 }, y); });
-        if (w) G[3].push({ p, ah: (h.p - w.p) * q, txt: fmt(w.p) + ' en ' + nom(w.k) + ' ' + rango(w.a, w.b) + (w.suc ? ' 🏬' : '') + ' (en ' + nom(k) + ' ' + fmt(h.p) + ')' });
+        if (w) { xs.push({ p, cat: 3, kc: w.k, precio: w.p, h, w, ah: (h.p - w.p) * q }); return; }
+        xs.push({ p, cat: 4, kc: k, precio: h.p, h, ah: 0 });
       });
-      const sum = g => g.reduce((a, x) => a + x.ah, 0), tot = G.reduce((a, g) => a + sum(g), 0);
+      const suma = c => xs.filter(x => x.cat === c).reduce((a, x) => a + x.ah, 0), n = c => xs.filter(x => x.cat === c).length;
+      const tot = xs.reduce((a, x) => a + x.ah, 0);
       zona.innerHTML = '';
+      // Card de ahorro
       const card = el('div', 'tcb-card');
       card.appendChild(el('div', 'tcb-t', 'Tu ahorro comprando tu lista en ' + nom(k)));
       if (fuera.length) {
         const av = el('div', 'tcb-av');
-        av.append(el('b', '', '⚠️ Ojo: en ' + nom(k) + ' no están todos los productos de tu lista'), el('div', '', 'Solo están ' + (prods.length - fuera.length) + ' de ' + prods.length + '. Los que faltan no se cuentan.'));
+        av.append(el('b', '', '⚠️ Ojo: en ' + nom(k) + ' no están todos los productos de tu lista'), el('div', '', 'Solo están ' + (prods.length - fuera.length) + ' de ' + prods.length + '. Los que faltan van al final y no se cuentan.'));
         card.appendChild(av);
       }
       const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
       const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      const tits = ['🔥 Comprando hoy en ' + nom(k), '🛒 Comprando hoy en otras tiendas', '⏰ Comprando en ' + nom(k) + ' en su mejor día', '📅 Comprando en otras tiendas en su mejor día'];
-      G.forEach((g, i) => {
-        if (!g.length) return;
-        const li = el('button', 'tcb-li tcb-lib'); li.type = 'button';
-        li.append(el('span', '', tits[i] + ' (' + g.length + ')'), el('b', '', fmt(sum(g))));
-        const det = el('div', 'tcb-det'); det.hidden = true;
-        g.sort((a, b) => b.ah - a.ah).forEach(x => { const d = el('div', 'tcb-dl'); d.append(el('span', '', (x.p.qty > 1 ? x.p.qty + ' × ' : '') + x.p.name), el('small', '', x.txt + ' · ahorrás ' + fmt(x.ah))); det.appendChild(d); });
-        li.addEventListener('click', () => { det.hidden = !det.hidden; li.classList.toggle('ab', !det.hidden); });
-        card.append(li, det);
+      [['🔥 Comprando hoy en ' + nom(k), 0], ['🛒 Comprando hoy en otras tiendas', 1], ['⏰ Comprando en ' + nom(k) + ' en su mejor día', 2], ['📅 Comprando en otras tiendas en su mejor día', 3]].forEach(([t, c]) => {
+        if (!n(c)) return; const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
       });
+      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Hoy ya están a su mejor precio (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
-      card.appendChild(el('div', 'tch-s', 'Cada producto cuenta una sola vez, en este orden: oferta hoy en ' + nom(k) + ', más barato hoy en otra tienda, su mejor día en ' + nom(k) + ' y su mejor día en otra tienda (últimos ' + DIAS + ' días). Tocá cada línea para ver los productos.'));
+      card.appendChild(el('div', 'tch-s', 'Cada producto cuenta una sola vez, en este orden: oferta hoy en ' + nom(k) + ', más barato hoy en otra tienda, su mejor día en ' + nom(k) + ' y su mejor día en otra tienda (últimos ' + DIAS + ' días).'));
       zona.appendChild(card);
+      // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
+      const tarjeta = x => {
+        const { p, cat, kc, h } = x, c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
+        c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
+        const ok = cat === 0 || cat === 1 || cat === 4;
+        const st = el('div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
+        st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 1 ? '🛒 Hoy más barato en ' + nom(kc) : cat === 4 ? '✓ Hoy está a su mejor precio' : '⏳ Esperá la oferta en ' + nom(kc);
+        c.appendChild(st);
+        if (ok) {
+          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
+          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(kc)));
+          if (cat === 0) w.append(' · normal ', el('s', '', fmt(h.reg)));
+          if (cat === 1) w.append(' · en ' + nom(k) + ' ', el('s', '', fmt(h.p)));
+          r1.appendChild(w); c.appendChild(r1);
+        } else {
+          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(h.p)));
+          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta'); r1.appendChild(w); c.appendChild(r1);
+          const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(x.precio)));
+          const w2 = el('div', 'tcm-w'); w2.append('Su mejor precio: ', el('b', '', nom(kc)), ' ' + rango(x.w.a, x.w.b));
+          if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
+          r2.appendChild(w2); c.appendChild(r2);
+        }
+        const tip = cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
+          : cat === 1 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + ' frente a ' + nom(k) + '.'
+          : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no estuvo más barato.'
+          : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
+        c.append(el('div', 'tcm-tip', tip), el('div', 'tcm-more', 'Ver gráfico ›'));
+        const ir = () => abrir(p.ean, p.name, p.img, volver);
+        c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+        return c;
+      };
+      const grupos = new Map(); xs.forEach(x => (grupos.get(x.kc) || grupos.set(x.kc, []).get(x.kc)).push(x));
+      [...grupos.entries()].map(([kk, ys]) => [kk, ys, ys.reduce((a, x) => a + x.ah, 0)])
+        .sort((u, w) => (w[0] === k) - (u[0] === k) || w[2] - u[2]).forEach(([kk, ys, sub]) => {
+          const gh = el('div', 'tcb-gh'); gh.append(el('b', '', '🛒 ' + nom(kk)), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
+          zona.appendChild(gh);
+          ys.sort((u, w) => (u.cat === 4 ? 1.5 : u.cat) - (w.cat === 4 ? 1.5 : w.cat) || w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
+        });
+      if (fuera.length) {
+        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', 'No están hoy en ' + nom(k)), el('span', '', fuera.length + (fuera.length === 1 ? ' producto' : ' productos'))); zona.appendChild(gh);
+        fuera.forEach(({ p, hoy, conH }) => {
+          const c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
+          c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
+          let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (SUPERS.has(k) === SUPERS.has(k2) && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
+          const st = el('div', 'tcm-st sin'); st.textContent = conH ? 'No lo vemos hoy en ' + nom(k) : 'Todavía sin historial'; c.appendChild(st);
+          if (o) { const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(o.p))); const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(o.k)), ', la más barata'); r1.appendChild(w); c.appendChild(r1); }
+          else c.appendChild(el('div', 'tcm-w', conH ? 'Hoy no lo vemos online en ninguna tienda.' : 'Empezamos a guardar su precio todos los días. En unos días vas a ver acá cuándo conviene comprarlo.'));
+          c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
+          const ir = () => abrir(p.ean, p.name, p.img, volver);
+          c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+          zona.appendChild(c);
+        });
+      }
+      zona.appendChild(el('div', 'tch-n', 'Precios online de cada tienda y, cuando fue más bajo, el informado por la cadena a Precios Claros (🏬 sucursal, datos oficiales). Últimos ' + DIAS + ' días, por la cantidad de tu lista. Tocá un producto para ver su gráfico.'));
     };
-    orden.forEach(k => { const b = el('button', 'tcb-chip', nom(k)); b.type = 'button'; b.dataset.k = k; b.addEventListener('click', () => pintar(k)); chips.appendChild(b); });
+    orden.forEach(k => { const b = el('button', 'tcb-chip', nom(k)); b.type = 'button'; b.dataset.k = k; if (cuenta[k] < prods.length) b.appendChild(el('small', '', ' ' + cuenta[k] + '/' + prods.length)); b.addEventListener('click', () => pintar(k)); chips.appendChild(b); });
     pintar(orden[0]);
     return caja;
   }
-
-  // ---------- Todos los precios más bajos: cuánto hubiera costado la lista comprando cada producto en su mejor día y tienda ----------
-  async function todosBajos(items, titulo){
-    cerrar();
-    const prods = [], vistos = new Set();
-    (items || []).forEach(it => { const e = String(it.ean || '').replace(/\D/g, ''); if (/^\d{6,14}$/.test(e) && !vistos.has(e)) { vistos.add(e); prods.push({ ean: e, name: it.name || it.nombre || 'Producto', img: it.img || it.imagen || '', qty: Math.max(1, parseInt(it.qty || it.cantidad, 10) || 1) }); } });
-    const ov = el('div', 'tch-ov'), m = el('div', 'tch-m'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
-    const x = el('button', 'tch-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrar);
-    const hd = el('div'); hd.style.paddingRight = '40px';
-    const tt = el('div', 'tch-t'); tt.innerHTML = BAJA + ' Todos los precios más bajos'; tt.style.display = 'flex'; tt.style.alignItems = 'center'; tt.style.gap = '8px';
-    hd.append(tt, el('div', 'tch-s', (titulo ? titulo + ' · ' : '') + 'últimos ' + DIAS + ' días'));
-    const cuerpo = el('div'); cuerpo.appendChild(el('div', 'tch-msg', 'Buscando el mejor precio de cada producto…'));
-    m.append(x, hd, cuerpo); ov.appendChild(m);
-    ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
-    document.addEventListener('keydown', esc);
-    document.body.appendChild(ov); abierto = ov;
-    const volver = () => todosBajos(items, titulo);
-    if (!prods.length) { cuerpo.innerHTML = ''; cuerpo.appendChild(el('div', 'tch-msg', 'Esta lista no tiene productos con código de barras.')); return; }
-    const sb = await sesion();
-    if (!sb) { cuerpo.innerHTML = ''; cuerpo.appendChild(el('div', 'tch-msg', 'Ingresá a tu cuenta para ver este cálculo.')); return; }
-    const desde = new Date(Date.now() - DIAS * 864e5).toISOString().slice(0, 10);
-    const clave = prods.map(p => p.ean).join(',');
-    let filas;
-    if (ultMejores && ultMejores.clave === clave && Date.now() - ultMejores.t < 5 * 60e3) filas = ultMejores.filas;
-    else {
-      try { filas = await leerHistorial(sb, prods.map(p => p.ean), desde); } catch (e) { if (abierto === ov) { cuerpo.innerHTML = ''; cuerpo.appendChild(el('div', 'tch-msg', 'No se pudo leer el historial. Probá de nuevo en un rato.')); } return; }
-      ultMejores = { clave, filas, t: Date.now() };
-    }
-    if (abierto !== ov) return;
-    const porE = new Map(); filas.forEach(r => { if (!porE.has(r.ean)) porE.set(r.ean, []); porE.get(r.ean).push(r); });
-    const v = r => (r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.precio_promo : r.precio);
-    // Precios Claros (SEPA): precio en sucursal de cada día, con sus promos. Si fue más bajo que el online, se usa ese (marcado "en sucursal")
-    const sepaMin = await leerSepaMin(sb, prods.map(p => p.ean), desde);
-    if (abierto !== ov) return;
-    const ayer = isoDe(dia(hoyIso()) - 1);
-    // Por tienda: precio de hoy de cada producto y su precio más bajo en esa misma tienda en los últimos 30 días
-    const porT = {};
-    prods.forEach(p => {
-      const rs = porE.get(p.ean) || [], ks = [...new Set(rs.map(r => r.super))];
-      ks.forEach(k => {
-        const rk = rs.filter(r => r.super === k && v(r) > 0);
-        const hoyR = rk.filter(r => r.hasta >= ayer).sort((a, b) => v(a) - v(b))[0];
-        if (!hoyR) return;   // hoy no lo vemos en esa tienda
-        const a = analizar(rk);
-        const t = porT[k] || (porT[k] = { k, filas: [], tot: 0, min: 0 });
-        let w = a.vent.slice().sort((x, y) => x.p - y.p || (x.a < y.a ? -1 : 1))[0], suc = null;
-        const sm = sepaMin.get(p.ean + '|' + k);
-        if (sm && sm.p < a.min - 0.5) { a.min = sm.p; w = { k, a: sm.a, b: sm.b, p: sm.p }; suc = sm; }
-        t.filas.push({ p, a, w, suc, hoyR, hoyP: v(hoyR), ahorro: (v(hoyR) - a.min) * p.qty });
-        t.tot += v(hoyR) * p.qty; t.min += a.min * p.qty;
-      });
-    });
-    const tiendas = Object.values(porT).sort((x, y) => (y.filas.length - x.filas.length) || (x.tot - y.tot));
-    cuerpo.innerHTML = '';
-    if (!tiendas.length) { cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no hay suficiente historial de estos productos. Se guarda todos los días desde que están en la lista.')); return; }
-    // Botones para elegir la tienda (arranca en la que tiene más productos de la lista)
-    const chips = el('div', 'tcb-chips'), zona = el('div');
-    cuerpo.append(chips, zona);
-    const mostrar = k => {
-      [...chips.children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
-      const t = porT[k], faltan = prods.length - t.filas.length;
-      // 1) En oferta hoy: lo que ahorrás hoy (precio normal − precio de oferta)
-      // 2) Sin oferta hoy: lo que te hubieras ahorrado comprándolo en su mejor precio de los últimos 30 días en esta tienda
-      const ofHoy = [], perdidas = [], sinOf = [];
-      let base = 0;
-      t.filas.forEach(f => {
-        const reg = f.hoyR.precio > 0 ? f.hoyR.precio : f.hoyP, q = f.p.qty;
-        base += reg * q;
-        // En oferta hoy: ahorro de la oferta de hoy (ahH) + lo extra si en los últimos 30 días estuvo todavía más barato (ahX)
-        if (f.hoyR.precio_promo && f.hoyR.precio_promo < f.hoyR.precio - 0.5) ofHoy.push(Object.assign({}, f, { reg, ahH: (reg - f.hoyP) * q, ahX: Math.max(0, f.hoyP - f.a.min) * q, ah: (reg - Math.min(f.hoyP, f.a.min)) * q }));
-        else if (f.hoyP - f.a.min > 0.5) perdidas.push(Object.assign({}, f, { ah: (f.hoyP - f.a.min) * q }));
-        else sinOf.push(f);
-      });
-      // Los que en esta tienda nunca estuvieron en oferta: ¿en otra tienda estuvieron más baratos? (online o en sucursal, últimos 30 días)
-      const SUPERS = new Set(['coto', 'carrefour', 'changomas', 'vea', 'jumbo', 'disco', 'dia']);
-      const mismoRubro = k2 => SUPERS.has(k) === SUPERS.has(k2);
-      const mejorOtra = f => {
-        let best = null;
-        const rs = porE.get(f.p.ean) || [];
-        [...new Set(rs.map(r => r.super))].filter(k2 => k2 !== k && !FUERA.has(k2) && mismoRubro(k2)).forEach(k2 => {
-          const rk = rs.filter(r => r.super === k2 && v(r) > 0); if (!rk.length) return;
-          const a2 = analizar(rk), w2 = a2.vent.slice().sort((x, y) => x.p - y.p || (x.a < y.a ? -1 : 1))[0];
-          if (!best || a2.min < best.p - 0.5) best = { k: k2, p: a2.min, a: w2.a, b: w2.b, suc: null };
-        });
-        sepaMin.forEach((m, key) => {
-          const [e, k2] = key.split('|');
-          if (e === f.p.ean && k2 !== k && mismoRubro(k2) && (!best || m.p < best.p - 0.5)) best = { k: k2, p: m.p, a: m.a, b: m.b, suc: m };
-        });
-        return best && best.p < f.hoyP - 0.5 ? best : null;
-      };
-      const otras = [], quedan = [];
-      sinOf.forEach(f => { const o = mejorOtra(f); if (o) otras.push(Object.assign({}, f, { o, ah: (f.hoyP - o.p) * f.p.qty })); else quedan.push(f); });
-      sinOf.length = 0; sinOf.push(...quedan);
-      const aOtras = otras.reduce((a, f) => a + f.ah, 0);
-      const aHoy = ofHoy.reduce((a, f) => a + f.ahH, 0), aPerd = perdidas.reduce((a, f) => a + f.ah, 0) + ofHoy.reduce((a, f) => a + f.ahX, 0), aTot = aHoy + aPerd + aOtras;
-      const nMejor = perdidas.length + ofHoy.filter(f => f.ahX > 0.5).length;
-      const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-      zona.innerHTML = '';
-      const card = el('div', 'tcb-card');
-      card.appendChild(el('div', 'tcb-t', 'Comprando en ' + nom(k) + ' en tiempo y forma'));
-      if (faltan) {
-        // Aviso bien visible: en esta tienda no está la lista completa
-        const enT = new Set(t.filas.map(f => f.p.ean)), sin = prods.filter(p => !enT.has(p.ean)).map(p => p.name);
-        const av = el('div', 'tcb-av');
-        av.append(el('b', '', '⚠️ Ojo: en ' + nom(k) + ' no están todos los productos de tu lista'),
-          el('div', '', 'Solo están ' + t.filas.length + ' de ' + prods.length + '. Faltan: ' + sin.slice(0, 3).join(', ') + (sin.length > 3 ? ' y ' + (sin.length - 3) + ' más' : '') + '.'));
-        card.appendChild(av);
-      }
-      const tot = el('div', 'tcb-tot'); tot.textContent = fmt(base - aTot); card.appendChild(tot);
-      const r0 = el('div', 'tcb-r'); r0.append('Tu carrito en ' + nom(k) + ' sin ninguna oferta: ', el('b', '', fmt(base))); card.appendChild(r0);
-      const lin = (txt, n, v) => { const r = el('div', 'tcb-li'); r.append(el('span', '', txt + ' (' + plural(n, 'producto', 'productos') + ')'), el('b', '', fmt(v))); return r; };
-      if (ofHoy.length) card.appendChild(lin('🔥 Ahorro con las ofertas de hoy', ofHoy.length, aHoy));
-      if (nMejor) card.appendChild(lin('⏰ Ahorro extra comprando en su mejor día', nMejor, aPerd));
-      if (otras.length) card.appendChild(lin('🛒 Ahorro comprándolos en otra tienda, en su mejor día', otras.length, aOtras));
-      if (sinOf.length) { const r = lin('✅ Ya están a su mejor precio, sin ofertas en ' + DIAS + ' días', sinOf.length, 0); r.lastChild.textContent = '—'; card.appendChild(r); }
-      const r2 = el('div', 'tcb-ah');
-      r2.textContent = aTot > 0.5 ? 'Ahorro total ' + fmt(aTot) + ' (' + Math.round(aTot / base * 100) + '%)' : 'No hubo ofertas para tu lista';
-      card.appendChild(r2);
-      card.appendChild(el('div', 'tch-s', plural(t.filas.length, 'producto', 'productos') + ', con sus cantidades' + (faltan ? ' (los que faltan no se cuentan)' : '')));
-      zona.appendChild(card);
-      const tarjeta = (p, verde, l1txt, l2, suc, kk) => {
-        const c = el('div', 'tcb-row'); c.setAttribute('role', 'button'); c.tabIndex = 0;
-        const ph = el('div', 'tch-ph'); if (p.img) { const i = el('img'); i.src = p.img; i.alt = ''; i.onerror = () => { ph.textContent = '🛒'; }; ph.appendChild(i); } else ph.textContent = '🛒';
-        const b = el('div', 'tcb-b');
-        b.appendChild(el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
-        const l1 = el('div', 'tcm-w'); l1.append(el('span', 'tcm-v mejor chico', fmt(verde)), ' en ', el('b', '', nom(kk || k)), ' ' + l1txt);
-        if (suc) l1.append(' ', el('span', 'tcb-suc', '🏬 en sucursal' + (suc.promo ? ' · ' + String(suc.promo).slice(0, 22) : '')));
-        b.append(l1, l2); c.append(ph, b);
-        const ir = () => abrir(p.ean, p.name, p.img, volver);
-        c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
-        zona.appendChild(c);
-      };
-      const cartel = r => { const pc = Math.round((1 - r.precio_promo / r.precio) * 100), pr = String(r.promo || '').split(' · ')[0].trim();
-        return el('span', 'tcb-of', pr && !/^\s*\d+\s*%/.test(pr) ? pr.slice(0, 24) : pc + '% off'); };
-      if (ofHoy.length) {
-        const h = el('div', 'tcm-sec', 'En oferta hoy '); h.appendChild(el('i', '', fmt(ofHoy.reduce((a, f) => a + f.ah, 0)))); zona.appendChild(h);
-        ofHoy.sort((x, y) => y.ah - x.ah).forEach(f => {
-          const l2 = el('div', 'tcm-w'); l2.append('Hoy ', el('b', '', fmt(f.hoyP)), ' ', cartel(f.hoyR), ' · normal ', el('s', '', fmt(f.reg)), ' · ', el('span', 'tcm-ok', 'ahorrás ' + fmt(f.ah)));
-          if (f.ahX > 0.5) tarjeta(f.p, f.a.min, f.w.a === f.w.b ? 'el ' + ddmm(f.w.a) : 'del ' + ddmm(f.w.a) + ' al ' + ddmm(f.w.b), l2, f.suc);
-          else tarjeta(f.p, f.hoyP, 'hoy, su mejor precio', l2);
-        });
-      }
-      if (perdidas.length) {
-        const h = el('div', 'tcm-sec', 'Estuvieron más baratos '); h.appendChild(el('i', '', fmt(perdidas.reduce((a, f) => a + f.ah, 0)))); zona.appendChild(h);
-        perdidas.sort((x, y) => y.ah - x.ah).forEach(f => {
-          const l2 = el('div', 'tcm-w'); l2.append('Hoy ', el('b', '', fmt(f.hoyP)), ' en ' + nom(k), ' · ', el('span', 'tcm-up', 'ahorrabas ' + fmt(f.ah)));
-          tarjeta(f.p, f.a.min, f.w.a === f.w.b ? 'el ' + ddmm(f.w.a) : 'del ' + ddmm(f.w.a) + ' al ' + ddmm(f.w.b), l2, f.suc);
-        });
-      }
-      if (otras.length) {
-        const h = el('div', 'tcm-sec', 'Más baratos en otra tienda '); h.appendChild(el('i', '', fmt(aOtras))); zona.appendChild(h);
-        // Agrupadas por tienda, primero la que más ahorro suma
-        const grupos = new Map(); otras.forEach(f => (grupos.get(f.o.k) || grupos.set(f.o.k, []).get(f.o.k)).push(f));
-        [...grupos.entries()].map(([k2, fs]) => [k2, fs, fs.reduce((a, f) => a + f.ah, 0)]).sort((x, y) => y[2] - x[2]).forEach(([k2, fs, sub]) => {
-          const gh = el('div', 'tcb-gh'); gh.append(el('b', '', '🛒 ' + nom(k2)), el('span', '', plural(fs.length, 'producto', 'productos') + ' · ahorrás ' + fmt(sub))); zona.appendChild(gh);
-          fs.sort((x, y) => y.ah - x.ah).forEach(f => {
-            const l2 = el('div', 'tcm-w'); l2.append('Hoy ', el('b', '', fmt(f.hoyP)), ' en ' + nom(k) + ' (sin ofertas en ' + DIAS + ' días) · ', el('span', 'tcm-up', 'ahorrabas ' + fmt(f.ah)));
-            tarjeta(f.p, f.o.p, f.o.a === f.o.b ? 'el ' + ddmm(f.o.a) : 'del ' + ddmm(f.o.a) + ' al ' + ddmm(f.o.b), l2, f.o.suc, f.o.k);
-          });
-        });
-      }
-      if (sinOf.length) {
-        const h = el('div', 'tcm-sec', 'Sin ofertas en ' + DIAS + ' días '); h.appendChild(el('i', '', String(sinOf.length))); zona.appendChild(h);
-        sinOf.forEach(f => { const l2 = el('div', 'tcm-w'); l2.append(el('span', 'tcm-ok', 'hoy está a su mejor precio')); tarjeta(f.p, f.hoyP, 'hoy', l2); });
-      }
-      zona.appendChild(el('div', 'tch-n', 'Cada producto se cuenta a su precio más bajo en ' + nom(k) + ' en los últimos ' + DIAS + ' días (con la oferta aplicada) contra su precio normal de hoy. 🏬 en sucursal: precio informado por la cadena a Precios Claros (SEPA, datos oficiales), cuando fue más bajo que el online. Más baratos en otra tienda: los que en ' + nom(k) + ' no tuvieron ofertas, a su precio más bajo en otra tienda. Todo por la cantidad de tu lista. Tocá un producto para ver su gráfico.'));
-    };
-    tiendas.forEach(t => { const b = el('button', 'tcb-chip', nom(t.k)); if (t.filas.length < prods.length) b.appendChild(el('small', '', ' ' + t.filas.length + '/' + prods.length)); b.type = 'button'; b.dataset.k = t.k; b.addEventListener('click', () => mostrar(t.k)); chips.appendChild(b); });
-    mostrar(tiendas[0].k);
-  }
-
-
 
   // Precios Claros: algunas cadenas (Carrefour) informan en "precio con promo" el MONTO DEL DESCUENTO y no el precio final
   // (7.600 con 20% off figura como 1.520). Si la "promo" es menos del 40% del precio, se toma como descuento.
@@ -765,130 +563,6 @@
     r.promo = m ? m[0].trim() : pc + '% off';
     return r;
   }
-  // ---------- Simulación: compra habitual (todo un mismo día) vs Super Cart (cada producto en su mejor día) ----------
-  const DSEM = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], DCORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-  const diaSem = d => new Date(d * 864e5).getUTCDay();
-  async function simular(items, titulo){
-    cerrar();
-    const prods = [], vistos = new Set();
-    (items || []).forEach(it => { const e = String(it.ean || '').replace(/\D/g, ''); if (/^\d{6,14}$/.test(e) && !vistos.has(e)) { vistos.add(e); prods.push({ ean: e, name: it.name || it.nombre || 'Producto', img: it.img || it.imagen || '', qty: Math.max(1, parseInt(it.qty || it.cantidad, 10) || 1) }); } });
-    const ov = el('div', 'tch-ov'), m = el('div', 'tch-m'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
-    const x = el('button', 'tch-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrar);
-    const hd = el('div'); hd.style.paddingRight = '40px';
-    hd.append(el('div', 'tch-t', '🧾 Simulá tu compra'), el('div', 'tch-s', (titulo ? titulo + ' · ' : '') + 'con precios reales de los últimos días'));
-    const cuerpo = el('div'); cuerpo.appendChild(el('div', 'tch-msg', 'Armando los tickets con los precios de cada día…'));
-    m.append(x, hd, cuerpo); ov.appendChild(m);
-    ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
-    document.addEventListener('keydown', esc);
-    document.body.appendChild(ov); abierto = ov;
-    const msg = t => { cuerpo.innerHTML = ''; cuerpo.appendChild(el('div', 'tch-msg', t)); };
-    if (!prods.length) return msg('Esta lista no tiene productos con código de barras.');
-    const sb = await sesion();
-    if (!sb) return msg('Ingresá a tu cuenta para ver la simulación.');
-    const desde = isoDe(dia(hoyIso()) - 34);
-    let online = [], sepa = [];
-    try {
-      online = await leerHistorial(sb, prods.map(p => p.ean), desde);
-      for (let i = 0; i < prods.length; i += 25) for (let off = 0; off < 20000; off += 1000) {
-        const { data, error } = await sb.from('sepa_historial').select('ean,cadena,fecha,precio,promo_precio,promo').in('ean', prods.slice(i, i + 25).map(p => p.ean)).gte('fecha', desde).order('fecha').range(off, off + 999);
-        if (error) break;
-        sepa.push(...(data || []).filter(r => !FUERA.has(r.cadena)).map(sepaFix));
-        if (!data || data.length < 1000) break;
-      }
-    } catch (e) { if (abierto === ov) msg('No se pudo leer el historial. Probá de nuevo en un rato.'); return; }
-    if (abierto !== ov) return;
-    // Precio de cada producto, en cada tienda, cada día: el más bajo entre el online y el de sucursal (SEPA) de ese día
-    const hoyD = dia(hoyIso()), P = new Map();   // ean -> tienda -> Map(día -> { p, of, suc, promo })
-    const poner = (ean, k, d, p, of, suc, promo) => {
-      if (!(p > 0) || d > hoyD) return;
-      const a = P.get(ean) || P.set(ean, new Map()).get(ean), b = a.get(k) || a.set(k, new Map()).get(k), y = b.get(d);
-      if (!y || p < y.p - 0.5) b.set(d, { p, of, suc, promo });
-    };
-    online.forEach(r => {
-      const of = r.precio_promo && r.precio_promo < r.precio - 0.5, p = of ? r.precio_promo : r.precio;
-      for (let d = Math.max(dia(r.fecha), dia(desde)); d <= Math.min(dia(r.hasta), hoyD); d++) poner(r.ean, r.super, d, p, of, false, of ? r.promo : '');
-    });
-    sepa.forEach(r => {
-      const of = r.promo_precio && r.promo_precio < (r.precio || Infinity) - 0.5;
-      poner(r.ean, r.cadena, dia(r.fecha), of ? r.promo_precio : r.precio, of, true, of ? r.promo : '');
-    });
-    // Semanas completas con datos, contando hacia atrás desde hoy (hasta 4)
-    let d0 = Infinity; P.forEach(a => a.forEach(b => b.forEach((_, d) => { if (d < d0) d0 = d; })));
-    const semanas = []; for (let fin = hoyD; fin - 6 >= d0 && semanas.length < 4; fin -= 7) semanas.unshift({ a: fin - 6, b: fin });
-    if (!semanas.length) return msg('Todavía no hay una semana completa de precios para estos productos. En unos días vas a poder ver la simulación.');
-    const tiendas = {}; P.forEach(a => a.forEach((b, k) => { tiendas[k] = (tiendas[k] || 0) + 1; }));
-    const orden = Object.keys(tiendas).sort((p, q) => tiendas[q] - tiendas[p]);
-    if (!orden.length) return msg('Todavía no hay precios guardados de estos productos.');
-    let tienda = orden[0], habitual = 6;   // sábado
-    cuerpo.innerHTML = '';
-    const chipsT = el('div', 'tcb-chips'), chipsD = el('div', 'tcb-chips'), zona = el('div');
-    cuerpo.append(el('div', 'tcs-lbl', '¿Dónde comprás?'), chipsT, el('div', 'tcs-lbl', '¿Qué día hacés la compra?'), chipsD, zona);
-    orden.forEach(k => { const b = el('button', 'tcb-chip', nom(k)); b.type = 'button'; b.dataset.k = k; b.addEventListener('click', () => { tienda = k; pintar(); }); chipsT.appendChild(b); });
-    [1, 2, 3, 4, 5, 6, 0].forEach(i => { const b = el('button', 'tcb-chip', DSEM[i].slice(0, 3)); b.type = 'button'; b.dataset.d = i; b.addEventListener('click', () => { habitual = i; pintar(); }); chipsD.appendChild(b); });
-    const pintar = () => {
-      [...chipsT.children].forEach(b => b.classList.toggle('on', b.dataset.k === tienda));
-      [...chipsD.children].forEach(b => b.classList.toggle('on', +b.dataset.d === habitual));
-      let totA = 0, totB = 0; const lineas = new Map(), mejorDia = [0, 0, 0, 0, 0, 0, 0];
-      semanas.forEach(s => {
-        const dH = s.a + ((habitual - diaSem(s.a) + 7) % 7);   // el día habitual de esa semana
-        prods.forEach(p => {
-          const b = P.get(p.ean) && P.get(p.ean).get(tienda); if (!b) return;
-          // Habitual: el precio de ese día (si ese día no se registró, el más cercano de la semana)
-          let hA = null; for (let dd = 0; dd <= 6 && !hA; dd++) hA = b.get(dH - dd) && dH - dd >= s.a ? b.get(dH - dd) : (b.get(dH + dd) && dH + dd <= s.b ? b.get(dH + dd) : null);
-          if (!hA) return;
-          // Super Cart: el día más barato de esa semana
-          let hB = null, dB = null; for (let d = s.a; d <= s.b; d++) { const y = b.get(d); if (y && (!hB || y.p < hB.p - 0.5)) { hB = y; dB = d; } }
-          totA += hA.p * p.qty; totB += hB.p * p.qty;
-          if (hB.p < hA.p - 0.5) mejorDia[diaSem(dB)]++;
-          const L = lineas.get(p.ean) || lineas.set(p.ean, { p, a: 0, b: 0, dB, hB, n: 0 }).get(p.ean);
-          L.a += hA.p * p.qty; L.b += hB.p * p.qty; L.n++; if (hB.p * p.qty <= L.b / L.n + 0.5) { L.dB = dB; L.hB = hB; }
-        });
-      });
-      zona.innerHTML = '';
-      if (!lineas.size) { zona.appendChild(el('div', 'tch-msg', 'No hay precios de estos productos en ' + nom(tienda) + ' en esas semanas.')); return; }
-      const nS = semanas.length, ah = totA - totB, pc = totA ? Math.round(ah / totA * 100) : 0;
-      const periodo = nS === 1 ? 'la semana del ' + ddmm(isoDe(semanas[0].a)) + ' al ' + ddmm(isoDe(semanas[0].b)) : 'las últimas ' + nS + ' semanas (' + ddmm(isoDe(semanas[0].a)) + ' al ' + ddmm(isoDe(semanas[nS - 1].b)) + ')';
-      const card = el('div', 'tcb-card');
-      card.appendChild(el('div', 'tcb-t', 'Tu compra en ' + nom(tienda) + ', ' + periodo));
-      const tot = el('div', 'tcb-tot'); tot.textContent = ah > 0.5 ? fmt(ah / nS) : fmt(0); card.appendChild(tot);
-      card.appendChild(el('div', 'tcb-r', ah > 0.5 ? 'menos por semana, comprando cada producto el día que estuvo más barato' : 'Esa semana no hubo diferencias entre días'));
-      if (ah > 0.5) {
-        const r2 = el('div', 'tcb-ah'); r2.textContent = 'En un año: ' + fmt(ah / nS * 52) + ' (' + pc + '%)'; card.appendChild(r2);
-        const top = mejorDia.map((n, i) => [i, n]).sort((p, q) => q[1] - p[1])[0];
-        if (top[1]) { const r3 = el('div', 'tcb-r'); r3.append('El día que más productos estuvieron más baratos: ', el('b', '', DSEM[top[0]] + ' (' + top[1] + ')')); card.appendChild(r3); }
-      }
-      card.appendChild(el('div', 'tch-s', lineas.size + ' de ' + prods.length + ' productos con precio en ' + nom(tienda) + ' · con sus cantidades'));
-      zona.appendChild(card);
-      // Los dos tickets
-      const ls = [...lineas.values()].sort((p, q) => (q.a - q.b) - (p.a - p.b));
-      const tks = el('div', 'tct-par');
-      const ticket = (cls, tit, sub, val, fila) => {
-        const t = el('div', 'tct ' + cls);
-        t.append(el('div', 'tct-h', tit), el('div', 'tct-sub', sub));
-        const cuerpoT = el('div', 'tct-ls');
-        ls.forEach((L, i) => { const f = el('div', 'tct-l' + (i >= 8 ? ' mas' : '')); f.append(el('span', 'tct-n', (L.p.qty > 1 ? L.p.qty + '× ' : '') + L.p.name)); fila(f, L); cuerpoT.appendChild(f); });
-        t.appendChild(cuerpoT);
-        const tt = el('div', 'tct-t'); tt.append(el('span', '', nS > 1 ? 'TOTAL x semana' : 'TOTAL'), el('b', '', fmt(val / nS))); t.appendChild(tt);
-        return t;
-      };
-      tks.append(
-        ticket('hab', 'Compra habitual', 'Todo el ' + DSEM[habitual].toLowerCase() + ' en ' + nom(tienda), totA, (f, L) => f.append(el('span', 'tct-p', fmt(L.a / L.n)))),
-        ticket('sc', 'Con Super Cart', 'Cada producto en su mejor día', totB, (f, L) => {
-          const p = el('span', 'tct-p', fmt(L.b / L.n));
-          if (L.b < L.a - 0.5) p.appendChild(el('small', '', ' ' + DCORTO[diaSem(L.dB)] + (L.hB.suc ? ' 🏬' : '')));
-          f.appendChild(p);
-        }));
-      zona.appendChild(tks);
-      if (ls.length > 8) {
-        const mas = el('button', 'tct-mas', 'Ver los ' + ls.length + ' productos'); mas.type = 'button';
-        mas.addEventListener('click', () => { const ab = tks.classList.toggle('todo'); mas.textContent = ab ? 'Ver menos' : 'Ver los ' + ls.length + ' productos'; });
-        zona.appendChild(mas);
-      }
-      zona.appendChild(el('div', 'tch-n', 'Precios reales de ' + nom(tienda) + ' de cada día: online y, cuando fue más bajo, el informado por la cadena a Precios Claros (🏬 sucursal). Compra habitual: todo el mismo día de la semana. Super Cart: cada producto el día de esa semana en que estuvo más barato. Los tickets están ordenados por la diferencia.' + (nS < 4 ? ' Por ahora hay ' + nS + (nS === 1 ? ' semana' : ' semanas') + ' de historial: se va a ir completando hasta 4.' : '')));
-    };
-    pintar();
-  }
-
   // ---------- Explicación en palabras (y en voz alta) de lo que pasó con el precio ----------
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const fechaL = iso => +iso.slice(8, 10) + ' de ' + MESES[+iso.slice(5, 7) - 1];
@@ -1004,7 +678,7 @@
     if (await sesion()) { clearInterval(pendiente); sessionStorage.removeItem('tc-hist'); abrir(p.ean, p.n || 'Producto'); }
   }, 1000);
 
-  window.tcHistorial = { boton, abrir, cerrar, mejores, todosBajos, simular, COPA };
+  window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, COPA };
   // Botón "Mejores precios" de las apps: la copa dorada en lugar del ícono de línea
   const pintarCopa = () => { document.querySelectorAll('.mejores-btn:not(.bajos-btn)').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = COPA; }); document.querySelectorAll('.bajos-btn').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = BAJA; }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarCopa); else pintarCopa();
