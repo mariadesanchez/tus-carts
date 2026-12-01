@@ -131,10 +131,11 @@
   .tca-it small{display:block;color:var(--muted,#888);font-size:12.5px}
   .tca-it b.ah{color:#15803d;white-space:nowrap}
   .tca-x{border:0;background:none;color:var(--muted,#999);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+  .tcb-stk,.tcb-mej{grid-column:1 / -1}
   .tcb-stk{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#F3E8FB;border:1px solid #D9B8F0;color:#5B2C82;font-size:13px;line-height:1.4}
-  .tcb-lb.tcb-ls{border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
+  .tcb-li.tcb-ls{display:block;border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
   .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
-  .tcb-lb.tcb-lm{border-top:0;margin-top:0;padding-top:0;color:#A35F00;font-size:13px}
+  .tcb-li.tcb-lm{display:block;border-top:0;margin-top:0;padding-top:0;color:#A35F00;font-size:13px}
   .tcb-chip small{font-size:11.5px;font-weight:700;opacity:.7}
   .tcb-suc{display:inline-block;padding:1px 7px;border-radius:8px;background:#E6F0FF;color:#1D4ED8;font-size:11.5px;font-weight:800;white-space:nowrap}
   .tcb-gh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:14px 4px 6px;padding:8px 12px;border-radius:12px;
@@ -410,18 +411,32 @@
 
   // ---------- Mis ahorros reales (tabla compras) ----------
   const hoyLocal = () => { const d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 10); };
-  async function comprasDeHoy(sb){
-    const m = new Map();
-    try { const r = await sb.from('compras').select('id,super,ean').eq('fecha', hoyLocal()); (r.data || []).forEach(x => m.set(x.super + '|' + x.ean, x.id)); } catch (e) { }
-    return m;
+  // Compras de hoy, compartidas entre "Siempre los mejores precios" y "Comparar precios": se marcan en uno y se ven en el otro
+  let comprasHoy = null;   // { dia, map, prom }
+  function comprasDeHoy(sb){
+    const dia = hoyLocal();
+    if (comprasHoy && comprasHoy.dia === dia) return comprasHoy.prom;
+    const map = new Map();
+    const prom = (async () => {
+      try { const r = await sb.from('compras').select('id,super,ean').eq('fecha', dia); (r.data || []).forEach(x => map.set(x.super + '|' + x.ean, x.id)); } catch (e) { }
+      return map;
+    })();
+    comprasHoy = { dia, map, prom };
+    return prom;
+  }
+    // Botón "✓ Lo compré" para usar desde la app (Comparar precios): fila = { super, ean, nombre, imagen, cantidad, pagado, normal, promo }
+  function compreBoton(fila){
+    const b = botonCompre(null, fila);
+    sesion().then(sb => sb && comprasDeHoy(sb)).then(m => { if (m) { b._compradas = m; b._pintar(); } });
+    return b;
   }
   function botonCompre(compradas, fila){
-    const b = el('button', 'tcb-buy'); b.type = 'button';
-    const key = fila.super + '|' + fila.ean, pintar = () => { const on = compradas && compradas.has(key); b.classList.toggle('on', !!on); b.textContent = on ? '✓ Comprado hoy (tocá para deshacer)' : '✓ Lo compré'; };
-    pintar();
+    const b = el('button', 'tcb-buy'); b.type = 'button'; b._compradas = compradas; b.dataset.k = fila.super + '|' + fila.ean;
+    const key = fila.super + '|' + fila.ean, pintar = () => { const m = b._compradas, on = m && m.has(key); b.classList.toggle('on', !!on); b.textContent = on ? '✓ Comprado hoy (tocá para deshacer)' : '✓ Lo compré'; };
+    b._pintar = pintar; pintar();
     b.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
-      const sb = await sesion(); if (!sb || !compradas) return;
+      const sb = await sesion(); const compradas = b._compradas; if (!sb || !compradas) return;
       b.disabled = true;
       try {
         if (compradas.has(key)) {
@@ -433,7 +448,8 @@
           compradas.set(key, r.data.id);
         }
       } catch (err) { console.warn('compras', err); b.textContent = /compras|PGRST205|404/.test(String(err && (err.message || err.code))) ? 'Falta crear la tabla de compras' : 'No se pudo guardar'; b.disabled = false; return; }
-      b.disabled = false; pintar();
+      b.disabled = false;
+      document.querySelectorAll('.tcb-buy').forEach(o => { if (o.dataset.k === key && o._pintar) o._pintar(); });
     });
     b.addEventListener('keydown', e => e.stopPropagation());
     return b;
@@ -487,7 +503,7 @@
       const sm = el('small', '', nom(y.super) + (Number(y.cantidad) > 1 ? ' · ' + Number(y.cantidad) + ' unidades' : '') + ' · pagaste ' + fmt(y.pagado) + (y.promo ? ' (' + y.promo + ')' : ''));
       tx.appendChild(sm);
       const q = el('button', 'tca-x', 'quitar'); q.type = 'button';
-      q.addEventListener('click', async () => { if (!confirm('¿Quitar esta compra de tus ahorros?')) return; const d = await sb.from('compras').delete().eq('id', y.id); if (!d.error) misAhorros(volver, sel); });
+      q.addEventListener('click', async () => { if (!confirm('¿Quitar esta compra de tus ahorros?')) return; const d = await sb.from('compras').delete().eq('id', y.id); if (!d.error) { if (comprasHoy && y.fecha === comprasHoy.dia) comprasHoy.map.delete(y.super + '|' + y.ean); misAhorros(volver, sel); } });
       tx.appendChild(q);
       const ah = Number(y.normal) - Number(y.pagado);
       it.append(ph, tx, el('b', 'ah', ah > 0.5 ? '−' + fmt(ah) : '—'));
@@ -622,29 +638,14 @@
       }
       const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
       const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      [['🔥 En oferta hoy: comprá hoy', 0, 'hoy'], ['⏳ Esperando la oferta en ' + nom(k), 2, 'esperar']].forEach(([t, c, sol]) => {
+      // Resumen sin botones: las cards de abajo van en este mismo orden (🔥, ⏳, ✅)
+      [['🔥 En oferta hoy: comprá hoy', 0], ['⏳ Esperando la oferta en ' + nom(k), 2]].forEach(([t, c]) => {
         if (!n(c)) return;
-        const r = el('button', 'tcb-li tcb-lb' + (opts.solo === sol ? ' on' : '')); r.type = 'button';
-        r.append(el('span', '', t + ' (' + n(c) + ') '), el('b', '', fmt(suma(c))));
-        r.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === sol ? 'Ver todos ›' : 'Ver ›'));
-        r.addEventListener('click', () => { opts.solo = opts.solo === sol ? null : sol; pintar(k); });
-        card.appendChild(r);
+        const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
         const ns = c === 0 ? xs.filter(x => x.stock).length : 0;
-        if (ns) {
-          const r4 = el('button', 'tcb-li tcb-lb tcb-ls' + (opts.solo === 'stock' ? ' on' : '')); r4.type = 'button';
-          r4.append(el('span', '', '🛍️ Completando las promos (2x1, 3x2…) ahorrás ' + fmt(xs.reduce((a, x) => a + (x.stock ? x.stock.extra : 0), 0)) + ' más en ' + (ns === 1 ? '1 producto ' : ns + ' productos ')));
-          r4.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === 'stock' ? 'Ver todos ›' : 'Ver ›'));
-          r4.addEventListener('click', () => { opts.solo = opts.solo === 'stock' ? null : 'stock'; pintar(k); });
-          card.appendChild(r4);
-        }
+        if (ns) card.appendChild(el('div', 'tcb-li tcb-ls', '🛍️ Completando las promos (2x1, 3x2…) ahorrás ' + fmt(xs.reduce((a, x) => a + (x.stock ? x.stock.extra : 0), 0)) + ' más en ' + (ns === 1 ? '1 producto' : ns + ' productos')));
         const nm = c === 0 ? xs.filter(x => x.mejor).length : 0;
-        if (nm) {
-          const r3 = el('button', 'tcb-li tcb-lb tcb-lm' + (opts.solo === 'mejor' ? ' on' : '')); r3.type = 'button';
-          r3.append(el('span', '', '💡 ' + (nm === 1 ? '1 de ellos tuvo' : nm + ' de ellos tuvieron') + ' una oferta mejor este mes '));
-          r3.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === 'mejor' ? 'Ver todos ›' : 'Ver ›'));
-          r3.addEventListener('click', () => { opts.solo = opts.solo === 'mejor' ? null : 'mejor'; pintar(k); });
-          card.appendChild(r3);
-        }
+        if (nm) card.appendChild(el('div', 'tcb-li tcb-lm', '💡 ' + (nm === 1 ? '1 de ellos tuvo' : nm + ' de ellos tuvieron') + ' una oferta mejor este mes'));
       });
       if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
@@ -885,7 +886,7 @@
     if (await sesion()) { clearInterval(pendiente); sessionStorage.removeItem('tc-hist'); abrir(p.ean, p.n || 'Producto'); }
   }, 1000);
 
-  window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, ahorros: misAhorros, COPA };
+  window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, ahorros: misAhorros, compreBoton, COPA };
   // Botón "Mejores precios" de las apps: la copa dorada en lugar del ícono de línea
   const pintarCopa = () => { document.querySelectorAll('.mejores-btn:not(.bajos-btn)').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = COPA; }); document.querySelectorAll('.bajos-btn').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = BAJA; }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarCopa); else pintarCopa();
