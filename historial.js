@@ -120,8 +120,9 @@
   .tcb-li b{color:#15803d;white-space:nowrap}[data-theme=dark] .tcb-li b{color:#4ade80}
   .tcb-av{margin:8px 0 6px;padding:9px 12px;border-radius:12px;background:#FFF4E0;border:2px solid #F2C98A;border-bottom-width:4px;color:#7A4500;font-size:13.5px;line-height:1.4}
   .tcb-av b{display:block;color:#A35F00;font-size:14.5px;margin-bottom:2px}
-  .tcb-buy{grid-column:1 / -1;justify-self:start;margin-top:6px;padding:7px 14px;border-radius:999px;border:2px solid #22B062;background:#fff;color:#15803d;font-weight:800;font-size:13.5px;cursor:pointer}
-  .tcb-buy.on{background:#22B062;color:#fff}.tcb-buy:disabled{opacity:.6}
+  .tcb-buy{grid-column:1 / -1;justify-self:start;display:inline-flex;align-items:center;gap:9px;margin-top:6px;padding:4px 2px;border:0;background:none;color:var(--ink,#1b2140);font:inherit;font-weight:800;font-size:14.5px;cursor:pointer}
+  .tcb-buy .bx{width:24px;height:24px;flex:none;display:inline-grid;place-items:center;border:2.5px solid #9AA3B5;border-radius:7px;background:#fff;color:transparent;font-size:16px;line-height:1}
+  .tcb-buy.on .bx{background:#22B062;border-color:#22B062;color:#fff}.tcb-buy.on{color:#15803d}.tcb-buy:disabled{opacity:.6}
   .tcb-ah-link{display:block;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:2px solid #F5C518;background:#FFFBEA;color:#7A5A00;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
   .tca-tot{font-size:34px;font-weight:900;color:#15803d;margin:2px 0}
   .tca-sel{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -432,7 +433,9 @@
   }
   function botonCompre(compradas, fila){
     const b = el('button', 'tcb-buy'); b.type = 'button'; b._compradas = compradas; b.dataset.k = fila.super + '|' + fila.ean;
-    const key = fila.super + '|' + fila.ean, pintar = () => { const m = b._compradas, on = m && m.has(key); b.classList.toggle('on', !!on); b.textContent = on ? '✓ Comprado hoy (tocá para deshacer)' : '✓ Lo compré'; };
+    b.setAttribute('role', 'checkbox');
+    const key = fila.super + '|' + fila.ean, pintar = () => { const m = b._compradas, on = !!(m && m.has(key)); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+      b.innerHTML = '<span class="bx">✓</span><span></span>'; b.lastChild.textContent = on ? 'Comprado hoy' : 'Lo compré'; };
     b._pintar = pintar; pintar();
     b.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
@@ -642,18 +645,10 @@
       [['🔥 En oferta hoy: comprá hoy', 0], ['⏳ Esperando la oferta en ' + nom(k), 2]].forEach(([t, c]) => {
         if (!n(c)) return;
         const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
-        const ns = c === 0 ? xs.filter(x => x.stock).length : 0;
-        if (ns) card.appendChild(el('div', 'tcb-li tcb-ls', '🛍️ Completando las promos (2x1, 3x2…) ahorrás ' + fmt(xs.reduce((a, x) => a + (x.stock ? x.stock.extra : 0), 0)) + ' más en ' + (ns === 1 ? '1 producto' : ns + ' productos')));
-        const nm = c === 0 ? xs.filter(x => x.mejor).length : 0;
-        if (nm) card.appendChild(el('div', 'tcb-li tcb-lm', '💡 ' + (nm === 1 ? '1 de ellos tuvo' : nm + ' de ellos tuvieron') + ' una oferta mejor este mes'));
       });
       if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
       const conOtra = xs.filter(x => x.otra), extra = conOtra.reduce((a, x) => a + x.extra, 0);
-      if (conOtra.length) { const r = el('div', 'tcb-r tcb-info'); r.append('🛒 Dato: si además comprás en otras tiendas, hoy ahorrarías ', el('b', '', fmt(extra)), ' más en ' + conOtra.length + (conOtra.length === 1 ? ' producto' : ' productos') + ' (sin contar envíos).'); card.appendChild(r); }
-      card.appendChild(el('div', 'tch-s', 'Todo en ' + nom(k) + ', cada producto en el día justo: si hoy está en oferta, comprá hoy; si en los últimos ' + DIAS + ' días tuvo una oferta más baja, esperá la oferta; si no tuvo ofertas, comprá hoy.'));
-      const lk = el('button', 'tcb-ah-link', '💰 Mis ahorros: lo que ya compraste y cuánto ahorraste ›'); lk.type = 'button';
-      lk.addEventListener('click', () => misAhorros(volver)); card.appendChild(lk);
       zona.appendChild(card);
       // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
       const tarjeta = x => {
