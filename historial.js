@@ -455,8 +455,10 @@
     });
     const cuenta = {}; info.forEach(x => Object.keys(x.hoy).forEach(k => { cuenta[k] = (cuenta[k] || 0) + 1; }));
     // Solo tiendas del rubro de la lista: en Super Cart, los súper (no las farmacias que venden algún producto suelto)
-    let orden = Object.keys(cuenta).sort((a, b) => (b === 'coto') - (a === 'coto') || cuenta[b] - cuenta[a]);
-    if (orden.length) { const sup = SUPERS.has(orden.sort((a, b) => cuenta[b] - cuenta[a])[0]); orden = orden.filter(k => SUPERS.has(k) === sup).sort((a, b) => (b === 'coto') - (a === 'coto') || cuenta[b] - cuenta[a]); }
+    // Primero el súper principal del usuario (Mi cuenta); si no eligió, Coto
+    const ppal = window.tcSuperPrincipal || 'coto', antes = (a, b) => (b === ppal) - (a === ppal) || cuenta[b] - cuenta[a];
+    let orden = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]);
+    if (orden.length) { const sup = SUPERS.has(orden[0]); orden = orden.filter(k => SUPERS.has(k) === sup).sort(antes); }
     const caja = el('div');
     if (!orden.length) return caja;
     const chips = el('div', 'tcb-chips'), zona = el('div');
