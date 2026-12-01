@@ -119,6 +119,8 @@
   .tcb-li b{color:#15803d;white-space:nowrap}[data-theme=dark] .tcb-li b{color:#4ade80}
   .tcb-av{margin:8px 0 6px;padding:9px 12px;border-radius:12px;background:#FFF4E0;border:2px solid #F2C98A;border-bottom-width:4px;color:#7A4500;font-size:13.5px;line-height:1.4}
   .tcb-av b{display:block;color:#A35F00;font-size:14.5px;margin-bottom:2px}
+  .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
+  .tcb-lb.tcb-lm{border-top:0;margin-top:0;padding-top:0;color:#A35F00;font-size:13px}
   .tcb-chip small{font-size:11.5px;font-weight:700;opacity:.7}
   .tcb-suc{display:inline-block;padding:1px 7px;border-radius:8px;background:#E6F0FF;color:#1D4ED8;font-size:11.5px;font-weight:800;white-space:nowrap}
   .tcb-gh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:14px 4px 6px;padding:8px 12px;border-radius:12px;
@@ -481,7 +483,9 @@
         // Las otras tiendas quedan como dato informativo (x.otra), no cambian la recomendación.
         let x;
         const mk = min[k];
-        if (h.of) x = { p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * q };
+        if (h.of) x = { p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * q,
+          // en oferta hoy, pero en los últimos 30 días tuvo una oferta al menos 10% más barata: se avisa (sigue en "comprá hoy")
+          mejor: mk && mk.p <= h.p * 0.9 ? mk : null };
         else if (mk && mk.p < h.p - 0.5) x = { p, cat: 2, kc: k, precio: mk.p, h, w: mk, ah: (h.p - mk.p) * q };
         else x = { p, cat: 4, kc: k, precio: h.p, h, ah: 0 };
         let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < x.precio - 0.5 && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
@@ -508,6 +512,14 @@
         r.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === sol ? 'Ver todos ›' : 'Ver ›'));
         r.addEventListener('click', () => { opts.solo = opts.solo === sol ? null : sol; pintar(k); });
         card.appendChild(r);
+        const nm = c === 0 ? xs.filter(x => x.mejor).length : 0;
+        if (nm) {
+          const r3 = el('button', 'tcb-li tcb-lb tcb-lm' + (opts.solo === 'mejor' ? ' on' : '')); r3.type = 'button';
+          r3.append(el('span', '', '💡 ' + (nm === 1 ? '1 de ellos tuvo' : nm + ' de ellos tuvieron') + ' una oferta mejor este mes '));
+          r3.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === 'mejor' ? 'Ver todos ›' : 'Ver ›'));
+          r3.addEventListener('click', () => { opts.solo = opts.solo === 'mejor' ? null : 'mejor'; pintar(k); });
+          card.appendChild(r3);
+        }
       });
       if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
@@ -536,6 +548,12 @@
           if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           r2.appendChild(w2); c.appendChild(r2);
         }
+        if (x.mejor) {
+          const d = el('div', 'tcb-mej'), m = x.mejor;
+          d.append('💡 ', el('b', '', 'Ojo:'), ' ' + rango(m.a, m.b) + ' estuvo a ', el('b', '', fmt(m.p)), (corta(m.promo) ? ' (' + corta(m.promo) + ')' : '') + '. Si no lo necesitás ya, podés esperar a que vuelva.');
+          if (m.suc) d.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
+          c.appendChild(d);
+        }
         if (x.otra) { const d = el('div', 'tcm-w tcb-info'); d.append('🛒 Dato: hoy ', el('b', '', fmt(x.otra.p)), ' en ' + nom(x.otra.k)); c.appendChild(d); }
         const tip = cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
@@ -545,10 +563,10 @@
         c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         return c;
       };
-      const soloCat = opts.solo === 'hoy' ? 0 : opts.solo === 'esperar' ? 2 : null;
+      const soloCat = opts.solo === 'hoy' || opts.solo === 'mejor' ? 0 : opts.solo === 'esperar' ? 2 : null;
       [[0, '🔥 Comprá hoy, en oferta'], [2, '⏳ Esperá la oferta'], [4, '✓ Comprá hoy, sin ofertas en ' + DIAS + ' días']].forEach(([c, t]) => {
         if (soloCat != null && c !== soloCat) return;
-        const ys = xs.filter(x => x.cat === c); if (!ys.length) return;
+        const ys = xs.filter(x => x.cat === c && (opts.solo !== 'mejor' || x.mejor)); if (!ys.length) return;
         const sub = ys.reduce((a, x) => a + x.ah, 0);
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
         zona.appendChild(gh);
