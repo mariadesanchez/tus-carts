@@ -71,6 +71,7 @@
   .mejores-btn{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin:10px 0 2px;padding:8px 14px;border-radius:999px;
     border:2px solid color-mix(in srgb,var(--sec2,#E2367F) 45%,transparent);background:color-mix(in srgb,var(--sec2,#E2367F) 10%,var(--card,#fff));
     color:var(--ink,#1b2140);font:inherit;font-weight:800;font-size:14px}
+  .ahorros-btn{background:#FFFBEA !important;color:#7A5A00 !important;border-color:#F5C518 !important;margin-left:6px}
   .mejores-btn svg{width:18px;height:18px;fill:none;stroke:var(--sec2,#E2367F);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .tcm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:14px 0 4px}
   .tcm-tile{appearance:none;cursor:pointer;text-align:left;font:inherit;color:var(--ink,#1b2140);background:var(--card,#fff);border-radius:16px;padding:10px 12px;
@@ -119,6 +120,17 @@
   .tcb-li b{color:#15803d;white-space:nowrap}[data-theme=dark] .tcb-li b{color:#4ade80}
   .tcb-av{margin:8px 0 6px;padding:9px 12px;border-radius:12px;background:#FFF4E0;border:2px solid #F2C98A;border-bottom-width:4px;color:#7A4500;font-size:13.5px;line-height:1.4}
   .tcb-av b{display:block;color:#A35F00;font-size:14.5px;margin-bottom:2px}
+  .tcb-buy{grid-column:1 / -1;justify-self:start;margin-top:6px;padding:7px 14px;border-radius:999px;border:2px solid #22B062;background:#fff;color:#15803d;font-weight:800;font-size:13.5px;cursor:pointer}
+  .tcb-buy.on{background:#22B062;color:#fff}.tcb-buy:disabled{opacity:.6}
+  .tcb-ah-link{display:block;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:2px solid #F5C518;background:#FFFBEA;color:#7A5A00;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
+  .tca-tot{font-size:34px;font-weight:900;color:#15803d;margin:2px 0}
+  .tca-sel{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .tca-dia{margin:14px 0 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#888)}
+  .tca-it{display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line,#eee)}
+  .tca-it img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff}
+  .tca-it small{display:block;color:var(--muted,#888);font-size:12.5px}
+  .tca-it b.ah{color:#15803d;white-space:nowrap}
+  .tca-x{border:0;background:none;color:var(--muted,#999);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
   .tcb-stk{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#F3E8FB;border:1px solid #D9B8F0;color:#5B2C82;font-size:13px;line-height:1.4}
   .tcb-lb.tcb-ls{border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
   .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
@@ -396,6 +408,93 @@
   }
   const rangoCorto = (a, b) => a === b ? 'el ' + ddmm(a) : 'del ' + ddmm(a) + ' al ' + ddmm(b);
 
+  // ---------- Mis ahorros reales (tabla compras) ----------
+  const hoyLocal = () => { const d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 10); };
+  async function comprasDeHoy(sb){
+    const m = new Map();
+    try { const r = await sb.from('compras').select('id,super,ean').eq('fecha', hoyLocal()); (r.data || []).forEach(x => m.set(x.super + '|' + x.ean, x.id)); } catch (e) { }
+    return m;
+  }
+  function botonCompre(compradas, fila){
+    const b = el('button', 'tcb-buy'); b.type = 'button';
+    const key = fila.super + '|' + fila.ean, pintar = () => { const on = compradas && compradas.has(key); b.classList.toggle('on', !!on); b.textContent = on ? '✓ Comprado hoy (tocá para deshacer)' : '✓ Lo compré'; };
+    pintar();
+    b.addEventListener('click', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const sb = await sesion(); if (!sb || !compradas) return;
+      b.disabled = true;
+      try {
+        if (compradas.has(key)) {
+          const r = await sb.from('compras').delete().eq('id', compradas.get(key)); if (r.error) throw r.error;
+          compradas.delete(key);
+        } else {
+          const r = await sb.from('compras').upsert(Object.assign({ fecha: hoyLocal(), app: 'super' }, fila), { onConflict: 'user_id,fecha,super,ean' }).select('id').single();
+          if (r.error) throw r.error;
+          compradas.set(key, r.data.id);
+        }
+      } catch (err) { console.warn('compras', err); b.textContent = /compras|PGRST205|404/.test(String(err && (err.message || err.code))) ? 'Falta crear la tabla de compras' : 'No se pudo guardar'; b.disabled = false; return; }
+      b.disabled = false; pintar();
+    });
+    b.addEventListener('keydown', e => e.stopPropagation());
+    return b;
+  }
+  const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  async function misAhorros(volver, mesSel){
+    cerrar();
+    const ov = el('div', 'tch-ov'), m = el('div', 'tch-m'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    const x = el('button', 'tch-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrar);
+    const hd = el('div'); hd.style.paddingRight = '40px';
+    hd.append(el('div', 'tch-t', '💰 Mis ahorros'), el('div', 'tch-s', 'Lo que marcaste "✓ Lo compré" en Siempre los mejores precios, contra el precio normal de cada súper ese día'));
+    const cuerpo = el('div'); cuerpo.appendChild(el('div', 'tch-msg', 'Sumando tus compras…'));
+    m.append(x, hd, cuerpo); ov.appendChild(m);
+    ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
+    document.addEventListener('keydown', esc); document.body.appendChild(ov); abierto = ov;
+    const sb = await sesion();
+    if (!sb) { cuerpo.innerHTML = ''; cuerpo.appendChild(el('div', 'tch-msg', 'Ingresá a tu cuenta para ver tus ahorros.')); return; }
+    const desde = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 7) + '-01';
+    const r = await sb.from('compras').select('id,fecha,super,ean,nombre,imagen,cantidad,pagado,normal,promo').gte('fecha', desde).order('fecha', { ascending: false }).order('creado', { ascending: false }).limit(5000);
+    if (abierto !== ov) return;
+    cuerpo.innerHTML = '';
+    if (r.error) { cuerpo.appendChild(el('div', 'tch-msg', /compras|PGRST205/.test(r.error.message + r.error.code) ? 'Todavía no está creada la tabla de compras.' : 'No se pudieron leer tus compras.')); return; }
+    const rows = r.data || [];
+    if (volver) { const v = el('button', 'tct-mas2', '‹ Volver a Siempre los mejores precios'); v.type = 'button'; v.addEventListener('click', volver); cuerpo.appendChild(v); }
+    if (!rows.length) { cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no marcaste compras. En "Siempre los mejores precios", tocá "✓ Lo compré" en cada producto que compres y acá vas a ver cuánto ahorraste.')); return; }
+    const mesHoy = hoyLocal().slice(0, 7), anio = mesHoy.slice(0, 4);
+    const meses = [...new Set(rows.map(x => x.fecha.slice(0, 7)))];
+    if (meses.indexOf(mesHoy) < 0) meses.unshift(mesHoy);
+    const sel = mesSel || mesHoy;
+    const suma = xs => xs.reduce((a, y) => ({ p: a.p + Number(y.pagado), n: a.n + Number(y.normal) }), { p: 0, n: 0 });
+    const delMes = rows.filter(y => y.fecha.slice(0, 7) === sel), t = suma(delMes), ta = suma(rows.filter(y => y.fecha.slice(0, 4) === anio));
+    const nomMes = k => MESES_L[Number(k.slice(5, 7)) - 1] + (k.slice(0, 4) !== anio ? ' ' + k.slice(0, 4) : '');
+    const chips = el('div', 'tca-sel');
+    meses.forEach(k => { const b = el('button', 'tcb-chip' + (k === sel ? ' on' : ''), nomMes(k)); b.type = 'button'; b.addEventListener('click', () => misAhorros(volver, k)); chips.appendChild(b); });
+    const card = el('div', 'tcb-card');
+    card.appendChild(el('div', 'tcb-t', 'Ahorraste en ' + nomMes(sel)));
+    const tot = el('div', 'tca-tot'); tot.textContent = fmt(t.n - t.p); card.appendChild(tot);
+    const r0 = el('div', 'tcb-r'); r0.append('Pagaste ', el('b', '', fmt(t.p)), ' por compras que a precio normal salían ', el('b', '', fmt(t.n)) , t.n > 0 ? ' (' + Math.round((t.n - t.p) / t.n * 100) + '% menos)' : ''); card.appendChild(r0);
+    const porS = {}; delMes.forEach(y => { const z = porS[y.super] || (porS[y.super] = { p: 0, n: 0, c: 0 }); z.p += Number(y.pagado); z.n += Number(y.normal); z.c++; });
+    Object.entries(porS).sort((a, b) => (b[1].n - b[1].p) - (a[1].n - a[1].p)).forEach(([k, z]) => {
+      const li = el('div', 'tcb-li'); li.append(el('span', '', nom(k) + ' · ' + z.c + (z.c === 1 ? ' producto' : ' productos')), el('b', '', fmt(z.n - z.p))); card.appendChild(li);
+    });
+    const r2 = el('div', 'tcb-ah'); r2.textContent = 'En lo que va de ' + anio + ': ahorraste ' + fmt(ta.n - ta.p); card.appendChild(r2);
+    cuerpo.append(chips, card);
+    let dia = '';
+    delMes.forEach(y => {
+      if (y.fecha !== dia) { dia = y.fecha; const [, mm, dd] = y.fecha.split('-'); cuerpo.appendChild(el('div', 'tca-dia', dd + '/' + mm)); }
+      const it = el('div', 'tca-it'), ph = el('div');
+      if (y.imagen) { const i = el('img'); i.src = y.imagen; i.alt = ''; i.onerror = () => { i.remove(); }; ph.appendChild(i); } else ph.textContent = '🛒';
+      const tx = el('div'); tx.append(el('div', '', y.nombre || y.ean));
+      const sm = el('small', '', nom(y.super) + (Number(y.cantidad) > 1 ? ' · ' + Number(y.cantidad) + ' unidades' : '') + ' · pagaste ' + fmt(y.pagado) + (y.promo ? ' (' + y.promo + ')' : ''));
+      tx.appendChild(sm);
+      const q = el('button', 'tca-x', 'quitar'); q.type = 'button';
+      q.addEventListener('click', async () => { if (!confirm('¿Quitar esta compra de tus ahorros?')) return; const d = await sb.from('compras').delete().eq('id', y.id); if (!d.error) misAhorros(volver, sel); });
+      tx.appendChild(q);
+      const ah = Number(y.normal) - Number(y.pagado);
+      it.append(ph, tx, el('b', 'ah', ah > 0.5 ? '−' + fmt(ah) : '—'));
+      cuerpo.appendChild(it);
+    });
+  }
+
   async function mejores(items, titulo, opts){
     cerrar();
     const prods = []; const vistos = new Set();
@@ -426,8 +525,10 @@
     const sepaMin = await leerSepaMin(sb, prods.map(p => p.ean), desde);
     if (abierto !== ov) return;
     const porE = new Map(); filas.forEach(r => { if (!porE.has(r.ean)) porE.set(r.ean, []); porE.get(r.ean).push(r); });
+    opts = opts || {}; opts._compradas = await comprasDeHoy(sb);
+    if (abierto !== ov) return;
     cuerpo.innerHTML = '';
-    const caja = ahorroPorTienda(prods, porE, sepaMin, volver, opts || {});
+    const caja = ahorroPorTienda(prods, porE, sepaMin, volver, opts);
     if (caja.childElementCount) cuerpo.appendChild(caja);
     else cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no hay precios de hoy para estos productos. Se guardan todos los días desde que están en la lista.'));
   }
@@ -550,6 +651,8 @@
       const conOtra = xs.filter(x => x.otra), extra = conOtra.reduce((a, x) => a + x.extra, 0);
       if (conOtra.length) { const r = el('div', 'tcb-r tcb-info'); r.append('🛒 Dato: si además comprás en otras tiendas, hoy ahorrarías ', el('b', '', fmt(extra)), ' más en ' + conOtra.length + (conOtra.length === 1 ? ' producto' : ' productos') + ' (sin contar envíos).'); card.appendChild(r); }
       card.appendChild(el('div', 'tch-s', 'Todo en ' + nom(k) + ', cada producto en el día justo: si hoy está en oferta, comprá hoy; si en los últimos ' + DIAS + ' días tuvo una oferta más baja, esperá la oferta; si no tuvo ofertas, comprá hoy.'));
+      const lk = el('button', 'tcb-ah-link', '💰 Mis ahorros: lo que ya compraste y cuánto ahorraste ›'); lk.type = 'button';
+      lk.addEventListener('click', () => misAhorros(volver)); card.appendChild(lk);
       zona.appendChild(card);
       // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
       const tarjeta = x => {
@@ -589,7 +692,14 @@
           : cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
           : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
-        c.append(el('div', 'tcm-tip', tip), el('div', 'tcm-more', 'Ver gráfico ›'));
+        c.append(el('div', 'tcm-tip', tip));
+        // ✓ Lo compré: queda en "Mis ahorros" con lo que pagaste hoy en esta tienda y su precio normal
+        {
+          const q = p.qty || 1, enP = x.stock ? x.stock.enP : (cat === 0 ? q : 0);
+          const pagado = cat === 0 ? h.p * enP + h.reg * (q - enP) : h.p * q, normal = h.reg * q;
+          c.appendChild(botonCompre(opts._compradas, { super: k, ean: p.ean, nombre: p.name, imagen: p.img || null, cantidad: q, pagado: Math.round(pagado), normal: Math.round(Math.max(normal, pagado)), promo: cat === 0 ? corta(h.promo) || null : null }));
+        }
+        c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
         const ir = () => abrir(p.ean, p.name, p.img, volver);
         c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         return c;
@@ -775,7 +885,7 @@
     if (await sesion()) { clearInterval(pendiente); sessionStorage.removeItem('tc-hist'); abrir(p.ean, p.n || 'Producto'); }
   }, 1000);
 
-  window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, COPA };
+  window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, ahorros: misAhorros, COPA };
   // Botón "Mejores precios" de las apps: la copa dorada en lugar del ícono de línea
   const pintarCopa = () => { document.querySelectorAll('.mejores-btn:not(.bajos-btn)').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = COPA; }); document.querySelectorAll('.bajos-btn').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = BAJA; }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarCopa); else pintarCopa();
