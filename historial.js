@@ -125,6 +125,9 @@
     background:color-mix(in srgb,var(--grape,#FF2E7E) 8%,var(--card,#fff));font-size:13px;color:var(--muted,#666)}
   .tcb-gh b{font-size:15px;color:var(--ink,#1b2140)}
   .tcb-info{color:var(--muted,#777);font-size:13px}
+  .tcb-lb{appearance:none;width:100%;background:none;border:0;border-top:1px dashed var(--line,#eee);font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .tcb-lb .tcb-ver{font-style:normal;color:var(--grape,#E2367F);font-weight:800;margin-left:4px}.tcb-lb.on{background:color-mix(in srgb,var(--grape,#FF2E7E) 7%,transparent);border-radius:8px}
+  .tct-mas2{appearance:none;display:block;margin:12px auto 0;font:inherit;font-size:14px;font-weight:800;cursor:pointer;background:none;border:0;color:var(--grape,#E2367F)}
   .tcb-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 2px}
   .tcb-chip{appearance:none;font:inherit;cursor:pointer;font-size:13.5px;font-weight:800;padding:6px 13px;border-radius:999px;color:var(--ink,#1b2140);
     background:var(--card,#fff);border:2px solid color-mix(in srgb,var(--grape,#FF2E7E) 16%,var(--line,#eee));border-bottom-width:4px}
@@ -389,7 +392,7 @@
   }
   const rangoCorto = (a, b) => a === b ? 'el ' + ddmm(a) : 'del ' + ddmm(a) + ' al ' + ddmm(b);
 
-  async function mejores(items, titulo){
+  async function mejores(items, titulo, opts){
     cerrar();
     const prods = []; const vistos = new Set();
     (items || []).forEach(it => { const e = String(it.ean || '').replace(/\D/g, ''); if (/^\d{6,14}$/.test(e) && !vistos.has(e)) { vistos.add(e); prods.push({ ean: e, name: it.name || it.nombre || 'Producto', img: it.img || it.imagen || '', qty: Math.max(1, parseInt(it.qty || it.cantidad, 10) || 1) }); } });
@@ -420,7 +423,7 @@
     if (abierto !== ov) return;
     const porE = new Map(); filas.forEach(r => { if (!porE.has(r.ean)) porE.set(r.ean, []); porE.get(r.ean).push(r); });
     cuerpo.innerHTML = '';
-    const caja = ahorroPorTienda(prods, porE, sepaMin, volver);
+    const caja = ahorroPorTienda(prods, porE, sepaMin, volver, opts || {});
     if (caja.childElementCount) cuerpo.appendChild(caja);
     else cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no hay precios de hoy para estos productos. Se guardan todos los días desde que están en la lista.'));
   }
@@ -430,7 +433,8 @@
   // en oferta hoy → comprá hoy; tuvo una oferta más baja en 30 días → esperá la oferta; sin ofertas → comprá hoy.
   // Ahorro contra el precio normal de hoy en esa tienda. Las otras tiendas, solo como dato informativo.
   const SUPERS = new Set(['coto', 'carrefour', 'changomas', 'vea', 'jumbo', 'disco', 'dia']);
-  function ahorroPorTienda(prods, porE, sepaMin, volver) {
+  function ahorroPorTienda(prods, porE, sepaMin, volver, opts) {
+    opts = opts || {};
     const v = r => (r.precio_promo && r.precio_promo < r.precio - 0.5 ? r.precio_promo : r.precio);
     const ayer = isoDe(dia(hoyIso()) - 1);
     const rango = (a, b) => a === b ? 'el ' + ddmm(a) : 'del ' + ddmm(a) + ' al ' + ddmm(b);
@@ -497,8 +501,13 @@
       }
       const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
       const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      [['🔥 En oferta hoy: comprá hoy', 0], ['⏳ Esperando la oferta en ' + nom(k), 2]].forEach(([t, c]) => {
-        if (!n(c)) return; const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
+      [['🔥 En oferta hoy: comprá hoy', 0, 'hoy'], ['⏳ Esperando la oferta en ' + nom(k), 2, 'esperar']].forEach(([t, c, sol]) => {
+        if (!n(c)) return;
+        const r = el('button', 'tcb-li tcb-lb' + (opts.solo === sol ? ' on' : '')); r.type = 'button';
+        r.append(el('span', '', t + ' (' + n(c) + ') '), el('b', '', fmt(suma(c))));
+        r.querySelector('span').appendChild(el('i', 'tcb-ver', opts.solo === sol ? 'Ver todos ›' : 'Ver ›'));
+        r.addEventListener('click', () => { opts.solo = opts.solo === sol ? null : sol; pintar(k); });
+        card.appendChild(r);
       });
       if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
       const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
@@ -536,14 +545,20 @@
         c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         return c;
       };
+      const soloCat = opts.solo === 'hoy' ? 0 : opts.solo === 'esperar' ? 2 : null;
       [[0, '🔥 Comprá hoy, en oferta'], [2, '⏳ Esperá la oferta'], [4, '✓ Comprá hoy, sin ofertas en ' + DIAS + ' días']].forEach(([c, t]) => {
+        if (soloCat != null && c !== soloCat) return;
         const ys = xs.filter(x => x.cat === c); if (!ys.length) return;
         const sub = ys.reduce((a, x) => a + x.ah, 0);
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
         zona.appendChild(gh);
         ys.sort((u, w) => w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
       });
-      if (fuera.length) {
+      if (soloCat != null) {
+        const v = el('button', 'tct-mas2', 'Ver todos los productos ›'); v.type = 'button';
+        v.addEventListener('click', () => { opts.solo = null; pintar(k); }); zona.appendChild(v);
+      }
+      if (fuera.length && soloCat == null) {
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', 'No están hoy en ' + nom(k)), el('span', '', fuera.length + (fuera.length === 1 ? ' producto' : ' productos'))); zona.appendChild(gh);
         fuera.forEach(({ p, hoy, conH }) => {
           const c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
@@ -560,6 +575,7 @@
       }
       zona.appendChild(el('div', 'tch-n', 'Precios online de cada tienda y, cuando fue más bajo, el informado por la cadena a Precios Claros (🏬 sucursal, datos oficiales). Últimos ' + DIAS + ' días, por la cantidad de tu lista. Tocá un producto para ver su gráfico.'));
     };
+    if (opts.solo) setTimeout(() => { const g = zona.querySelector('.tcb-gh'); if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
     orden.forEach(k => { const b = el('button', 'tcb-chip', nom(k)); b.type = 'button'; b.dataset.k = k; if (cuenta[k] < prods.length) b.appendChild(el('small', '', ' ' + cuenta[k] + '/' + prods.length)); b.addEventListener('click', () => pintar(k)); chips.appendChild(b); });
     pintar(orden[0]);
     return caja;
@@ -687,6 +703,22 @@
       history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     }
   } catch (e) {}
+  // Link desde el mail: ?smp=hoy|esperar|todo abre "Siempre los mejores precios" con las listas del mail
+  // (la app expone window.tcItemsMail; se espera a que haya sesión y listas cargadas)
+  try {
+    const q = new URLSearchParams(location.search), v = q.get('smp');
+    if (/^(hoy|esperar|todo)$/.test(v || '')) {
+      sessionStorage.setItem('tc-smp', v); q.delete('smp');
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    }
+  } catch (e) {}
+  let intSmp = 0;
+  const pendSmp = setInterval(async () => {
+    let v = null; try { v = sessionStorage.getItem('tc-smp'); } catch (e) {}
+    if (!v || ++intSmp > 90) { clearInterval(pendSmp); return; }
+    const its = typeof window.tcItemsMail === 'function' ? window.tcItemsMail() : [];
+    if (its.length && await sesion()) { clearInterval(pendSmp); sessionStorage.removeItem('tc-smp'); mejores(its, 'Tus listas del mail', { solo: v === 'todo' ? null : v }); }
+  }, 1000);
   let intentos = 0;
   const pendiente = setInterval(async () => {
     let p = null; try { p = JSON.parse(sessionStorage.getItem('tc-hist') || 'null'); } catch (e) {}
