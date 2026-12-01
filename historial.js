@@ -71,6 +71,7 @@
   .mejores-btn{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin:10px 0 2px;padding:8px 14px;border-radius:999px;
     border:2px solid color-mix(in srgb,var(--sec2,#E2367F) 45%,transparent);background:color-mix(in srgb,var(--sec2,#E2367F) 10%,var(--card,#fff));
     color:var(--ink,#1b2140);font:inherit;font-weight:800;font-size:14px}
+  .ahorros-btn.apagado{display:none !important}
   .ahorros-btn{background:#FFFBEA !important;color:#7A5A00 !important;border-color:#F5C518 !important;margin-left:6px}
   .mejores-btn svg{width:18px;height:18px;fill:none;stroke:var(--sec2,#E2367F);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .tcm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:14px 0 4px}
@@ -427,11 +428,15 @@
   }
     // Botón "✓ Lo compré" para usar desde la app (Comparar precios): fila = { super, ean, nombre, imagen, cantidad, pagado, normal, promo }
   function compreBoton(fila){
+    if (!COMPRAS_ACTIVAS) { const v = el('span'); v.hidden = true; return v; }
     const b = botonCompre(null, fila);
     sesion().then(sb => sb && comprasDeHoy(sb)).then(m => { if (m) { b._compradas = m; b._pintar(); } });
     return b;
   }
+  // "Lo compré" y "Mis ahorros" quedan apagados hasta que se defina la carga de compras con tickets / QR / mails
+  const COMPRAS_ACTIVAS = false;
   function botonCompre(compradas, fila){
+    if (!COMPRAS_ACTIVAS) { const v = el('span'); v.hidden = true; return v; }
     const b = el('button', 'tcb-buy'); b.type = 'button'; b._compradas = compradas; b.dataset.k = fila.super + '|' + fila.ean;
     b.setAttribute('role', 'checkbox');
     const key = fila.super + '|' + fila.ean, pintar = () => { const m = b._compradas, on = !!(m && m.has(key)); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
@@ -544,7 +549,7 @@
     const sepaMin = await leerSepaMin(sb, prods.map(p => p.ean), desde);
     if (abierto !== ov) return;
     const porE = new Map(); filas.forEach(r => { if (!porE.has(r.ean)) porE.set(r.ean, []); porE.get(r.ean).push(r); });
-    opts = opts || {}; opts._compradas = await comprasDeHoy(sb);
+    opts = opts || {}; opts._compradas = COMPRAS_ACTIVAS ? await comprasDeHoy(sb) : null;
     if (abierto !== ov) return;
     cuerpo.innerHTML = '';
     const caja = ahorroPorTienda(prods, porE, sepaMin, volver, opts);
@@ -881,6 +886,7 @@
     if (await sesion()) { clearInterval(pendiente); sessionStorage.removeItem('tc-hist'); abrir(p.ean, p.n || 'Producto'); }
   }, 1000);
 
+  if (!COMPRAS_ACTIVAS) { const ocultar = () => document.querySelectorAll('.ahorros-btn').forEach(b => b.classList.add('apagado')); ocultar(); document.addEventListener('DOMContentLoaded', ocultar); }
   window.tcHistorial = { boton, abrir, cerrar, mejores, siempre: mejores, ahorros: misAhorros, compreBoton, COPA };
   // Botón "Mejores precios" de las apps: la copa dorada en lugar del ícono de línea
   const pintarCopa = () => { document.querySelectorAll('.mejores-btn:not(.bajos-btn)').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = COPA; }); document.querySelectorAll('.bajos-btn').forEach(b => { const v = b.querySelector('svg:not(.copa)'); if (v) v.outerHTML = BAJA; }); };
