@@ -150,7 +150,7 @@
   .tcb-pend{grid-column:1 / -1;justify-self:stretch;margin-top:8px;padding:11px 16px;border-radius:14px;border:0;color:#fff;font:inherit;font-weight:800;font-size:14.5px;line-height:1.3;cursor:pointer;text-align:center;
     background:linear-gradient(180deg,#F472B6,#E83E8C);box-shadow:0 4px 0 #B8236A,0 6px 14px rgba(232,62,140,.25);text-shadow:0 1px 0 rgba(0,0,0,.12)}
   .tcb-pend:active{transform:translateY(2px);box-shadow:0 2px 0 #B8236A}
-  .tcb-pend.on{background:linear-gradient(180deg,#A5D16B,#6FAE3A);box-shadow:0 4px 0 #4F8A25,0 6px 14px rgba(111,174,58,.25);cursor:default;opacity:1}
+  .tcb-pend.on{background:linear-gradient(180deg,#A5D16B,#6FAE3A);box-shadow:0 4px 0 #4F8A25,0 6px 14px rgba(111,174,58,.25);opacity:1}
   .tcb-stk{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#F3E8FB;border:1px solid #D9B8F0;color:#5B2C82;font-size:13px;line-height:1.4}
   .tcb-li.tcb-ls{display:block;border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
   .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
@@ -714,7 +714,7 @@
         // ⏳ Pasar a "Pendientes": la app lo saca de la lista y avisa por mail cuando entra en oferta (lo provee la app con window.tcPendiente)
         if (cat === 2 && window.tcPendiente && p.ean) {
           const pb = el('button', 'tcb-pend'); pb.type = 'button';
-          const pintarP = () => { const ya = window.tcEsPendiente && window.tcEsPendiente(p.ean); pb.classList.toggle('on', !!ya); pb.textContent = ya ? '✓ En Pendientes: te avisamos por mail cuando entre en oferta' : '🔔 Pasar a Pendientes y avisarme cuando esté en oferta'; pb.disabled = !!ya; };
+          const pintarP = () => { const ya = window.tcEsPendiente && window.tcEsPendiente(p.ean); pb.classList.toggle('on', !!ya); pb.textContent = ya ? '✓ En Pendientes: te avisamos por mail cuando entre en oferta' : '🔔 Pasar a Pendientes y avisarme cuando esté en oferta'; pb.title = ya ? 'Tocá para sacarlo de Pendientes' : ''; };
           pintarP();
           pb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean); pintarP(); });
           pb.addEventListener('keydown', e => e.stopPropagation());
