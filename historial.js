@@ -653,20 +653,6 @@
       // Card de ahorro
       const card = el('div', 'tcb-card');
       card.appendChild(el('div', 'tcb-t', 'Tu ahorro comprando tu lista en ' + nom(k)));
-      if (fuera.length) {
-        const av = el('div', 'tcb-av');
-        av.append(el('b', '', '⚠️ ' + (fuera.length === 1 ? 'Falta 1 producto' : 'Faltan ' + fuera.length + ' productos') + ' de tu lista en ' + nom(k)),
-          el('div', '', 'No ' + (fuera.length === 1 ? 'está' : 'están') + ' hoy en ' + nom(k) + ' y no se ' + (fuera.length === 1 ? 'cuenta' : 'cuentan') + ' en el total:'));
-        const ul = el('ul', 'tcb-falta');
-        fuera.forEach(({ p, hoy }) => {
-          let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
-          const li = el('li'); li.append(el('b', '', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
-          li.append(o ? ' → hoy lo conseguís en ' + nom(o.k) + ' a ' + fmt(o.p) : ' → hoy no lo vemos online en ninguna tienda');
-          ul.appendChild(li);
-        });
-        av.appendChild(ul);
-        card.appendChild(av);
-      }
       // Ticket: total sin ofertas − descuentos de hoy = total a pagar hoy, con el % ahorrado
       const ahHoy = suma(0), ahEsp = suma(2), pagar = base - ahHoy, pct = base > 0 ? Math.round(ahHoy / base * 100) : 0;
       const tk = el('div', 'tcb-tk');
@@ -677,17 +663,8 @@
       if (pct > 0) { const bd = el('div', 'tcb-pct'); bd.append(el('b', '', pct + '%'), el('span', '', ' de ahorro: te ahorrás ' + fmt(ahHoy))); tk.appendChild(bd); }
       else tk.appendChild(el('div', 'tcb-r', 'Hoy no hay ofertas para tu lista en ' + nom(k) + '.'));
       card.appendChild(tk);
-      if (n(2) && ahEsp > 0.5) {
-        const e = el('div', 'tcb-esp'), p2 = Math.round((ahHoy + ahEsp) / base * 100);
-        e.append('⏳ Si además esperás la oferta de ', el('b', '', n(2) + (n(2) === 1 ? ' producto' : ' productos')), ', ahorrás ', el('b', '', fmt(ahEsp)), ' más: pagarías ', el('b', '', fmt(pagar - ahEsp)), ' (' + p2 + '% de ahorro).');
-        const ul = el('ul', 'tcb-falta');
-        xs.filter(x => x.cat === 2).sort((a, b) => b.ah - a.ah).forEach(x => {
-          const li = el('li'); li.append(el('b', '', (x.p.qty > 1 ? x.p.qty + ' × ' : '') + x.p.name), ' → hoy ' + fmt(x.h.p) + ', esperá a ' + fmt(x.precio) + ' (estuvo así ' + rango(x.w.a, x.w.b) + '): ahorrás ', el('b', '', fmt(x.ah)));
-          ul.appendChild(li);
-        });
-        e.appendChild(ul);
-        card.appendChild(e);
-      }
+      if (fuera.length) card.appendChild(el('div', 'tcb-r tcb-sin', '⚠️ El total no incluye ' + (fuera.length === 1 ? '1 producto que falta' : fuera.length + ' productos que faltan') + ' en ' + nom(k) + ': ' + (fuera.length === 1 ? 'lo ves' : 'los ves') + ' abajo.'));
+      if (n(2) && ahEsp > 0.5) card.appendChild(el('div', 'tcb-r tcb-sin', '⏳ Si podés esperar la oferta de ' + n(2) + (n(2) === 1 ? ' producto' : ' productos') + ', ahorrás ' + fmt(ahEsp) + ' más: ' + (n(2) === 1 ? 'lo ves' : 'los ves') + ' abajo.'));
       if (n(4)) card.appendChild(el('div', 'tcb-r tcb-sin', '✅ ' + n(4) + (n(4) === 1 ? ' producto no tuvo' : ' productos no tuvieron') + ' ofertas en ' + DIAS + ' días: comprá hoy.'));
       const conOtra = xs.filter(x => x.otra), extra = conOtra.reduce((a, x) => a + x.extra, 0);
       zona.appendChild(card);
@@ -742,20 +719,8 @@
         return c;
       };
       const soloCat = opts.solo === 'hoy' || opts.solo === 'mejor' || opts.solo === 'stock' ? 0 : opts.solo === 'esperar' ? 2 : null;
-      [[0, '🔥 Comprá hoy, en oferta'], [2, '⏳ Esperá la oferta'], [4, '✓ Comprá hoy, sin ofertas en ' + DIAS + ' días']].forEach(([c, t]) => {
-        if (soloCat != null && c !== soloCat) return;
-        const ys = xs.filter(x => x.cat === c && (opts.solo !== 'mejor' || x.mejor) && (opts.solo !== 'stock' || x.stock)); if (!ys.length) return;
-        const sub = ys.reduce((a, x) => a + x.ah, 0);
-        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? ' · ahorrás ' + fmt(sub) : '')));
-        zona.appendChild(gh);
-        ys.sort((u, w) => w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
-      });
-      if (soloCat != null) {
-        const v = el('button', 'tct-mas2', 'Ver todos los productos ›'); v.type = 'button';
-        v.addEventListener('click', () => { opts.solo = null; pintar(k); }); zona.appendChild(v);
-      }
       if (fuera.length && soloCat == null) {
-        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', 'No están hoy en ' + nom(k)), el('span', '', fuera.length + (fuera.length === 1 ? ' producto' : ' productos'))); zona.appendChild(gh);
+        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', '⚠️ Productos que faltan en ' + nom(k)), el('span', '', fuera.length + (fuera.length === 1 ? ' producto' : ' productos') + ' · no se cuentan en el total')); zona.appendChild(gh);
         fuera.forEach(({ p, hoy, conH }) => {
           const c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
           c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
@@ -768,6 +733,18 @@
           c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
           zona.appendChild(c);
         });
+      }
+      [[2, '⏳ Ya estuvieron en oferta: si podés, esperá'], [0, '🔥 Comprá hoy, en oferta'], [4, '✓ Comprá hoy, sin ofertas en ' + DIAS + ' días']].forEach(([c, t]) => {
+        if (soloCat != null && c !== soloCat) return;
+        const ys = xs.filter(x => x.cat === c && (opts.solo !== 'mejor' || x.mejor) && (opts.solo !== 'stock' || x.stock)); if (!ys.length) return;
+        const sub = ys.reduce((a, x) => a + x.ah, 0);
+        const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? (c === 2 ? ' · esperando ahorrás ' : ' · ahorrás ') + fmt(sub) + (c === 2 ? ' más' : '') : '')));
+        zona.appendChild(gh);
+        ys.sort((u, w) => w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
+      });
+      if (soloCat != null) {
+        const v = el('button', 'tct-mas2', 'Ver todos los productos ›'); v.type = 'button';
+        v.addEventListener('click', () => { opts.solo = null; pintar(k); }); zona.appendChild(v);
       }
       zona.appendChild(el('div', 'tch-n', 'Precios online de cada tienda y, cuando fue más bajo, el informado por la cadena a Precios Claros (🏬 sucursal, datos oficiales). Últimos ' + DIAS + ' días, por la cantidad de tu lista. Tocá un producto para ver su gráfico.'));
     };
