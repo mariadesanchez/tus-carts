@@ -111,6 +111,17 @@
   .tcs .tch-tab td .tch-s{white-space:nowrap}
   .tcb-card{margin:14px 0 4px;background:var(--card,#fff);border:3px solid #F5C518;border-radius:18px;padding:14px 16px}
   .tcb-t{font-weight:800;font-size:15px}
+  .tcb-tk{margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.07);border:1px dashed var(--line,#e6e0ea)}
+  .tcb-tkr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:15px;padding:4px 0}
+  .tcb-tkr b{white-space:nowrap;font-size:16px}
+  .tcb-tkr.desc,.tcb-tkr.desc b{color:#15803d}
+  [data-theme=dark] .tcb-tkr.desc,[data-theme=dark] .tcb-tkr.desc b{color:#4ade80}
+  .tcb-pagar{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:6px;padding-top:8px;border-top:2px solid var(--ink,#1b2140);font-weight:900}
+  .tcb-pagar span{font-size:16px}.tcb-pagar b{font-size:30px;white-space:nowrap}
+  .tcb-pct{display:inline-flex;align-items:baseline;gap:2px;margin-top:10px;padding:7px 14px;border-radius:999px;color:#fff;font-size:14.5px;font-weight:700;background:linear-gradient(180deg,#8BC34A,#5E9E2E);box-shadow:0 3px 0 #4A7F22}
+  .tcb-pct b{font-size:20px;font-weight:900}
+  .tcb-esp{margin:10px 0 2px;padding:9px 12px;border-radius:12px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:14px;line-height:1.45}
+  .tcb-sin{margin-top:8px}
   .tcb-tot{font-size:30px;font-weight:900;margin:4px 0 6px;color:#15803d}
   [data-theme=dark] .tcb-tot{color:#4ade80}
   .tcb-r b,.tcm-w b,.tcm-up,.tcm-ok{white-space:nowrap}
@@ -644,15 +655,22 @@
         av.append(el('b', '', '⚠️ Ojo: en ' + nom(k) + ' no están todos los productos de tu lista'), el('div', '', 'Solo están ' + (prods.length - fuera.length) + ' de ' + prods.length + '. Los que faltan van al final y no se cuentan.'));
         card.appendChild(av);
       }
-      const t1 = el('div', 'tcb-tot'); t1.textContent = fmt(tot); card.appendChild(t1);
-      const r0 = el('div', 'tcb-r'); r0.append('ahorrás sobre ', el('b', '', fmt(base)), ' (tu carrito en ' + nom(k) + ' sin ofertas)'); card.appendChild(r0);
-      // Resumen sin botones: las cards de abajo van en este mismo orden (🔥, ⏳, ✅)
-      [['🔥 En oferta hoy: comprá hoy', 0], ['⏳ Esperando la oferta en ' + nom(k), 2]].forEach(([t, c]) => {
-        if (!n(c)) return;
-        const r = el('div', 'tcb-li'); r.append(el('span', '', t + ' (' + n(c) + ')'), el('b', '', fmt(suma(c)))); card.appendChild(r);
-      });
-      if (n(4)) { const r = el('div', 'tcb-li'); r.append(el('span', '', '✅ Sin ofertas en ' + DIAS + ' días: comprá hoy (' + n(4) + ')'), el('b', '', '—')); card.appendChild(r); }
-      const r2 = el('div', 'tcb-ah'); r2.textContent = tot > 0.5 ? 'Ahorro total ' + fmt(tot) + ' (' + Math.round(tot / base * 100) + '%)' : 'Hoy no hay ahorro para tu lista'; card.appendChild(r2);
+      // Ticket: total sin ofertas − descuentos de hoy = total a pagar hoy, con el % ahorrado
+      const ahHoy = suma(0), ahEsp = suma(2), pagar = base - ahHoy, pct = base > 0 ? Math.round(ahHoy / base * 100) : 0;
+      const tk = el('div', 'tcb-tk');
+      const fila = (t, v, cls) => { const r = el('div', 'tcb-tkr' + (cls ? ' ' + cls : '')); r.append(el('span', '', t), el('b', '', v)); tk.appendChild(r); };
+      fila('Total de tu compra sin ofertas', fmt(base));
+      fila('🔥 Descuentos de hoy (' + n(0) + (n(0) === 1 ? ' producto' : ' productos') + ')', ahHoy > 0.5 ? '− ' + fmt(ahHoy) : fmt(0), 'desc');
+      const pg = el('div', 'tcb-pagar'); pg.append(el('span', '', 'Total a pagar hoy'), el('b', '', fmt(pagar))); tk.appendChild(pg);
+      if (pct > 0) { const bd = el('div', 'tcb-pct'); bd.append(el('b', '', pct + '%'), el('span', '', ' de ahorro: te ahorrás ' + fmt(ahHoy))); tk.appendChild(bd); }
+      else tk.appendChild(el('div', 'tcb-r', 'Hoy no hay ofertas para tu lista en ' + nom(k) + '.'));
+      card.appendChild(tk);
+      if (n(2) && ahEsp > 0.5) {
+        const e = el('div', 'tcb-esp'), p2 = Math.round((ahHoy + ahEsp) / base * 100);
+        e.append('⏳ Si además esperás la oferta de ', el('b', '', n(2) + (n(2) === 1 ? ' producto' : ' productos')), ', ahorrás ', el('b', '', fmt(ahEsp)), ' más: pagarías ', el('b', '', fmt(pagar - ahEsp)), ' (' + p2 + '% de ahorro).');
+        card.appendChild(e);
+      }
+      if (n(4)) card.appendChild(el('div', 'tcb-r tcb-sin', '✅ ' + n(4) + (n(4) === 1 ? ' producto no tuvo' : ' productos no tuvieron') + ' ofertas en ' + DIAS + ' días: comprá hoy.'));
       const conOtra = xs.filter(x => x.otra), extra = conOtra.reduce((a, x) => a + x.extra, 0);
       zona.appendChild(card);
       // Cards de producto, agrupadas por la tienda donde conviene comprarlo (primero la elegida)
