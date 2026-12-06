@@ -147,6 +147,8 @@
   .tca-it b.ah{color:#15803d;white-space:nowrap}
   .tca-x{border:0;background:none;color:var(--muted,#999);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
   .tcb-stk,.tcb-mej{grid-column:1 / -1}
+  .tcb-pend{grid-column:1 / -1;justify-self:start;margin-top:6px;padding:8px 14px;border-radius:999px;border:2px solid #F2A93B;background:#FFF4E0;color:#7A4500;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;text-align:left}
+  .tcb-pend.on{border-color:#A9DDB6;background:#E9F7EC;color:#1E6B34;cursor:default}
   .tcb-stk{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#F3E8FB;border:1px solid #D9B8F0;color:#5B2C82;font-size:13px;line-height:1.4}
   .tcb-li.tcb-ls{display:block;border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
   .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
@@ -707,6 +709,15 @@
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
           : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
         c.append(el('div', 'tcm-tip', tip));
+        // ⏳ Pasar a "Pendientes": la app lo saca de la lista y avisa por mail cuando entra en oferta (lo provee la app con window.tcPendiente)
+        if (cat === 2 && window.tcPendiente && p.ean) {
+          const pb = el('button', 'tcb-pend'); pb.type = 'button';
+          const pintarP = () => { const ya = window.tcEsPendiente && window.tcEsPendiente(p.ean); pb.classList.toggle('on', !!ya); pb.textContent = ya ? '✓ En Pendientes: te avisamos por mail cuando entre en oferta' : '🔔 Pasar a Pendientes y avisarme cuando esté en oferta'; pb.disabled = !!ya; };
+          pintarP();
+          pb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean); pintarP(); });
+          pb.addEventListener('keydown', e => e.stopPropagation());
+          c.appendChild(pb);
+        }
         // ✓ Lo compré: queda en "Mis ahorros" con lo que pagaste hoy en esta tienda y su precio normal
         {
           const q = p.qty || 1, enP = x.stock ? x.stock.enP : (cat === 0 ? q : 0);
