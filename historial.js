@@ -183,7 +183,10 @@
     + '<path d="M9 5.5v3.2a3 3 0 0 0 1.4 2.5" fill="none" stroke="#FFF6C9" stroke-width="1.3" stroke-linecap="round" opacity=".9"/></svg>';
   const BAJA = '<svg class="copa" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#22B062"/><path d="M12 6.5v9M8 12l4 4 4-4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>';
+  // Gráficos de historial ocultos por ahora: la app ya analiza las ofertas pasadas y futuras y se las dice al usuario
+  const GRAFICOS = false;
   function boton(ean, nombre, img){
+    if (!GRAFICOS) return document.createDocumentFragment();
     if (!ean || !/^\d{6,14}$/.test(String(ean))) return document.createDocumentFragment();
     const b = el('button', 'tch-btn'); b.type = 'button'; b.innerHTML = ICO + '<span>Historial</span>';
     b.title = 'Ver el historial de precios'; b.setAttribute('aria-label', 'Historial de precios de ' + (nombre || 'este producto'));
@@ -726,9 +729,9 @@
           const pagado = cat === 0 ? h.p * enP + h.reg * (q - enP) : h.p * q, normal = h.reg * q;
           c.appendChild(botonCompre(opts._compradas, { super: k, ean: p.ean, nombre: p.name, imagen: p.img || null, cantidad: q, pagado: Math.round(pagado), normal: Math.round(Math.max(normal, pagado)), promo: cat === 0 ? corta(h.promo) || null : null }));
         }
-        c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
+        if (GRAFICOS) c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
         const ir = () => abrir(p.ean, p.name, p.img, volver);
-        c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+        if (GRAFICOS) { c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } }); } else { c.removeAttribute('role'); c.removeAttribute('tabindex'); c.style.cursor = 'default'; }
         return c;
       };
       const soloCat = opts.solo === 'hoy' || opts.solo === 'mejor' || opts.solo === 'stock' ? 0 : opts.solo === 'esperar' ? 2 : null;
@@ -741,9 +744,9 @@
           const st = el('div', 'tcm-st sin'); st.textContent = conH ? 'No lo vemos hoy en ' + nom(k) : 'Todavía sin historial'; c.appendChild(st);
           if (o) { const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(o.p))); const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(o.k)), ', la más barata'); r1.appendChild(w); c.appendChild(r1); }
           else c.appendChild(el('div', 'tcm-w', conH ? 'Hoy no lo vemos online en ninguna tienda.' : 'Empezamos a guardar su precio todos los días. En unos días vas a ver acá cuándo conviene comprarlo.'));
-          c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
+          if (GRAFICOS) c.appendChild(el('div', 'tcm-more', 'Ver gráfico ›'));
           const ir = () => abrir(p.ean, p.name, p.img, volver);
-          c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+          if (GRAFICOS) { c.addEventListener('click', ir); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } }); } else { c.removeAttribute('role'); c.removeAttribute('tabindex'); c.style.cursor = 'default'; }
           zona.appendChild(c);
         });
       }
