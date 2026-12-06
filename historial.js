@@ -602,8 +602,9 @@
       // por la inflación, no es una oferta y no es motivo para esperar)
       rs.filter(r => r.precio_promo && r.precio_promo < r.precio - 0.5).forEach(r => {
         const m = min[r.super];
-        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: r.hasta < ayer ? r.hasta : hoyIso(), promo: r.promo || '' };
-        else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (r.hasta > m.b) m.b = r.hasta < ayer ? r.hasta : hoyIso(); }
+        const fin = r.hasta >= ayer && ult[r.super] === r ? hoyIso() : r.hasta;   // si hay una fila más nueva, esa oferta ya terminó
+        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: fin, promo: r.promo || '' };
+        else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (fin > m.b) m.b = fin; }
       });
       sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && (!min[k] || m.p < min[k].p - 0.5)) min[k] = { p: m.p, a: m.a, b: m.b, suc: true, promo: m.promo }; });
       return { p, hoy, min, conH: rs.length > 0 || [...sepaMin.keys()].some(k => k.startsWith(p.ean + '|')) };
