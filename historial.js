@@ -717,9 +717,12 @@
         // ⏳ Pasar a "Pendientes": la app lo saca de la lista y avisa por mail cuando entra en oferta (lo provee la app con window.tcPendiente)
         if (cat === 2 && window.tcPendiente && p.ean) {
           const pb = el('button', 'tcb-pend'); pb.type = 'button';
-          const pintarP = () => { const ya = window.tcEsPendiente && window.tcEsPendiente(p.ean); pb.classList.toggle('on', !!ya); pb.textContent = ya ? '✓ En Pendientes: te avisamos por mail cuando entre en oferta' : '🔔 Pasar a Pendientes y avisarme cuando esté en oferta'; pb.title = ya ? 'Tocá para sacarlo de Pendientes' : ''; };
+          // Desde acá avisa solo cuando entre en oferta en ESTE súper (el principal); desde Comparar precios, en cualquiera
+          const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : (window.tcEsPendiente(p.ean) ? k : null); pb.classList.toggle('on', !!ps);
+            pb.textContent = ps ? '✓ En Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '🔔 Pasar a Pendientes: avisame cuando esté en oferta en ' + nom(k);
+            pb.title = ps ? 'Tocá para sacarlo de Pendientes' : ''; };
           pintarP();
-          pb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean); pintarP(); });
+          pb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k); pintarP(); });
           pb.addEventListener('keydown', e => e.stopPropagation());
           c.appendChild(pb);
         }
