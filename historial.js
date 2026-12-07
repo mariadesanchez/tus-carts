@@ -718,6 +718,15 @@
           const d = el('div', 'tcb-mej'), m = x.mejor;
           d.append('💡 ', el('b', '', 'Ojo:'), ' ' + rango(m.a, m.b) + ' estuvo a ', el('b', '', fmt(m.p)), (corta(m.promo) ? ' (' + corta(m.promo) + ')' : '') + '. Si no lo necesitás ya, podés esperar a que vuelva.');
           if (m.suc) d.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
+          // Hoy está en oferta pero estuvo mejor: Pendientes con precio objetivo (avisa cuando vuelva a ese precio en este súper)
+          if (window.tcPendiente && p.ean) {
+            const b2 = el('button', 'tcm-st tcm-pb'); b2.type = 'button'; b2.style.marginTop = '8px'; b2.style.display = 'block';
+            const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
+              b2.textContent = ps ? '✓ En Pendientes: te avisamos cuando vuelva a ' + fmt(m.p) + ' en ' + nom(k) : '🔔 Pasar a Pendientes: avisame cuando vuelva a ' + fmt(m.p); };
+            pin();
+            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, m.p); pin(); });
+            d.appendChild(b2);
+          }
           c.appendChild(d);
         }
         if (x.otra) { const d = el('div', 'tcm-w tcb-info'); d.append('🛒 Dato: hoy ', el('b', '', fmt(x.otra.p)), ' en ' + nom(x.otra.k)); c.appendChild(d); }
