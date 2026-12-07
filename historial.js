@@ -696,7 +696,7 @@
             st.textContent = ps ? '✓ Ya está en Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
             st.disabled = !!ps; st.title = ps ? 'Para sacarlo, abrí la lista ⏳ Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
           pintarP();
-          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k); pintarP(); });
+          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, null, { pct: x.w && x.w.pct, a: x.w && x.w.a, b: x.w && x.w.b, s: k, promo: x.w && x.w.promo, hoy: 0 }); pintarP(); });
         }
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
@@ -728,7 +728,7 @@
             const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
               b2.textContent = ps ? '✓ Ya está en Pendientes' : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; b2.disabled = !!ps; };
             pin();
-            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct); pin(); });
+            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct, { pct: m.pct, a: m.a, b: m.b, s: k, promo: m.promo, hoy: m.hoyPct }); pin(); });
             d.appendChild(b2);
           }
           c.appendChild(d);
