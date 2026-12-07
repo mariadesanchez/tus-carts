@@ -377,10 +377,10 @@
           (data || []).forEach(r => {
             if (FUERA.has(r.cadena)) return; sepaFix(r);
             if (!(r.promo_precio > 0)) return;   // solo ofertas (sepaFix ya descartó las que no sirven)
-            const p = r.promo_precio;
+            const p = r.promo_precio, pct = r.precio > p ? 1 - p / r.precio : 0;
             const k = r.ean + '|' + r.cadena, m = sepaMin.get(k);
-            if (!m || p < m.p - 0.5) sepaMin.set(k, { p, a: r.fecha, b: r.fecha, promo: r.promo || '' });
-            else if (Math.abs(p - m.p) <= 0.5 && dia(r.fecha) <= dia(m.b) + 1) m.b = r.fecha;
+            if (!m || pct > m.pct + 0.005) sepaMin.set(k, { p, reg: r.precio, pct, a: r.fecha, b: r.fecha, promo: r.promo || '' });
+            else if (Math.abs(pct - m.pct) <= 0.005 && dia(r.fecha) <= dia(m.b) + 1) m.b = r.fecha;
           });
           if (!data || data.length < 1000) break;
         }
@@ -610,13 +610,14 @@
       Object.values(ult).forEach(r => { if (r.hasta >= ayer) hoy[r.super] = { p: v(r), reg: r.precio > 0 ? r.precio : v(r), of: r.precio_promo && r.precio_promo < r.precio - 0.5, promo: r.promo || '' }; });
       // Mejor oferta de los últimos 30 días en cada tienda: SOLO precios en oferta (un precio normal más viejo y más bajo,
       // por la inflación, no es una oferta y no es motivo para esperar)
+      // La mejor es la de MAYOR % de descuento, no el precio más bajo: con la inflación el producto sube y la misma oferta cuesta más
       rs.filter(r => r.precio_promo && r.precio_promo < r.precio - 0.5).forEach(r => {
-        const m = min[r.super];
+        const m = min[r.super], pct = 1 - v(r) / r.precio;
         const fin = r.hasta >= ayer && ult[r.super] === r ? hoyIso() : r.hasta;   // si hay una fila más nueva, esa oferta ya terminó
-        if (!m || v(r) < m.p - 0.5) min[r.super] = { p: v(r), a: r.fecha, b: fin, promo: r.promo || '' };
-        else if (Math.abs(v(r) - m.p) <= 0.5) { if (r.fecha < m.a) m.a = r.fecha; if (fin > m.b) m.b = fin; }
+        if (!m || pct > m.pct + 0.005) min[r.super] = { p: v(r), pct, a: r.fecha, b: fin, promo: r.promo || '' };
+        else if (Math.abs(pct - m.pct) <= 0.005) { if (r.fecha < m.a) m.a = r.fecha; if (fin > m.b) m.b = fin; }
       });
-      sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && (!min[k] || m.p < min[k].p - 0.5)) min[k] = { p: m.p, a: m.a, b: m.b, suc: true, promo: m.promo }; });
+      sepaMin.forEach((m, key) => { const [e, k] = key.split('|'); if (e === p.ean && m.pct && (!min[k] || m.pct > min[k].pct + 0.005)) min[k] = { p: m.p, pct: m.pct, a: m.a, b: m.b, suc: true, promo: m.promo }; });
       return { p, hoy, min, conH: rs.length > 0 || [...sepaMin.keys()].some(k => k.startsWith(p.ean + '|')) };
     });
     const cuenta = {}; info.forEach(x => Object.keys(x.hoy).forEach(k => { cuenta[k] = (cuenta[k] || 0) + 1; }));
@@ -648,10 +649,11 @@
           const L = llevaDe(h.promo), enP = L > 1 ? Math.floor(q / L) * L : q, lleva = L > 1 && enP < q ? Math.ceil(q / L) * L : 0;
           x = { p, cat: 0, kc: k, precio: h.p, h, ah: (h.reg - h.p) * enP,
             stock: lleva ? { n: L, lleva, mas: lleva - q, enP, extra: (h.reg - h.p) * (lleva - enP) } : null,
-            // en oferta hoy, pero en los últimos 30 días tuvo una oferta al menos 10% más barata: se avisa (sigue en "comprá hoy")
-            mejor: mk && mk.p <= h.p * 0.9 ? mk : null };
+            // en oferta hoy, pero en los últimos 30 días tuvo una oferta SUPERADORA (al menos 5 puntos más de descuento): se avisa
+            mejor: mk && mk.pct >= (1 - h.p / h.reg) + 0.05 ? Object.assign({}, mk, { hoyPct: 1 - h.p / h.reg, est: h.reg * (1 - mk.pct) }) : null };
         }
-        else if (mk && mk.p < h.p - 0.5) x = { p, cat: 2, kc: k, precio: mk.p, h, w: mk, ah: (h.p - mk.p) * q };
+        // Hoy sin oferta y tuvo una en 30 días: si vuelve ese % de descuento, hoy pagaría el precio normal de HOY con ese descuento
+        else if (mk && mk.pct >= 0.05) { const est = h.reg * (1 - mk.pct); x = { p, cat: 2, kc: k, precio: est, h, w: mk, ah: Math.max(0, (h.p - est) * q) }; }
         else x = { p, cat: 4, kc: k, precio: h.p, h, ah: 0 };
         let o = null; Object.entries(hoy).forEach(([k2, y]) => { if (rubro(k2) && y.p < x.precio - 0.5 && (!o || y.p < o.p)) o = Object.assign({ k: k2 }, y); });
         if (o) { x.otra = o; x.extra = (x.precio - o.p) * q; }
@@ -704,7 +706,7 @@
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(h.p)));
           const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta'); r1.appendChild(w); c.appendChild(r1);
           const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(x.precio)));
-          const w2 = el('div', 'tcm-w'); w2.append('Estuvo en oferta en ', el('b', '', nom(kc)), ' ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) ? ' (' + corta(x.w.promo) + ')' : ''));
+          const w2 = el('div', 'tcm-w'); w2.append('Si vuelve la oferta de ', el('b', '', Math.round(x.w.pct * 100) + '% off'), ' que tuvo ' + nom(kc) + ' ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) && !/^\s*\d+\s*%/.test(corta(x.w.promo)) ? ' (' + corta(x.w.promo) + ')' : ''));
           if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           r2.appendChild(w2); c.appendChild(r2);
         }
@@ -716,15 +718,16 @@
         }
         if (x.mejor) {
           const d = el('div', 'tcb-mej'), m = x.mejor;
-          d.append('💡 ', el('b', '', 'Ojo:'), ' ' + rango(m.a, m.b) + ' estuvo a ', el('b', '', fmt(m.p)), (corta(m.promo) ? ' (' + corta(m.promo) + ')' : '') + '. Si no lo necesitás ya, podés esperar a que vuelva.');
+          d.append('💡 ', el('b', '', 'Ojo:'), ' hoy tiene ' + Math.round(m.hoyPct * 100) + '% off, pero ' + rango(m.a, m.b) + ' tuvo una oferta mejor: ', el('b', '', Math.round(m.pct * 100) + '% off'),
+            (corta(m.promo) && !/^\s*\d+\s*%/.test(corta(m.promo)) ? ' (' + corta(m.promo) + ')' : '') + '. Con ese descuento hoy pagarías ', el('b', '', fmt(m.est)), '. Si no lo necesitás ya, podés esperar a que vuelva.');
           if (m.suc) d.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           // Hoy está en oferta pero estuvo mejor: Pendientes con precio objetivo (avisa cuando vuelva a ese precio en este súper)
           if (window.tcPendiente && p.ean) {
             const b2 = el('button', 'tcm-st tcm-pb'); b2.type = 'button'; b2.style.marginTop = '8px'; b2.style.display = 'block';
             const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
-              b2.textContent = ps ? '✓ En Pendientes: te avisamos cuando vuelva a ' + fmt(m.p) + ' en ' + nom(k) : '🔔 Pasar a Pendientes: avisame cuando vuelva a ' + fmt(m.p); };
+              b2.textContent = ps ? '✓ En Pendientes: te avisamos cuando vuelva el ' + Math.round(m.pct * 100) + '% off en ' + nom(k) : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; };
             pin();
-            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, m.p); pin(); });
+            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct); pin(); });
             d.appendChild(b2);
           }
           c.appendChild(d);
