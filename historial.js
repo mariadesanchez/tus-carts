@@ -88,6 +88,9 @@
   .tcm-c > .tcm-pr,.tcm-c > .tcm-w{grid-column:1 / -1}
   .tcm-n{font-weight:800;font-size:15.5px;line-height:1.3}
   .tcm-st{justify-self:start;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px}
+  button.tcm-pb{border:0;font:inherit;font-size:13.5px;font-weight:800;padding:7px 14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#F472B6,#E83E8C);box-shadow:0 3px 0 #B8236A;text-align:left}
+  button.tcm-pb:active{transform:translateY(2px);box-shadow:0 1px 0 #B8236A}
+  button.tcm-pb.on{background:linear-gradient(180deg,#A5D16B,#6FAE3A);box-shadow:0 3px 0 #4F8A25;color:#fff}
   .tcm-st.ok{background:#E8F5D9;color:#4A7A1E}.tcm-st.esp{background:#FFE3EE;color:#D3125F}.tcm-st.sin{background:color-mix(in srgb,var(--ink,#000) 8%,var(--card,#fff));color:var(--muted,#777)}
   .tcm-pr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
   .tcm-v{display:inline-block;padding:5px 12px;border-radius:12px;font-size:18px;font-weight:900;white-space:nowrap;
@@ -680,9 +683,18 @@
         const { p, cat, kc, h } = x, c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
         c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
         const ok = cat === 0 || cat === 4;
-        const st = el('div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
+        const st = el(cat === 2 && window.tcPendiente && p.ean ? 'button' : 'div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
         st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 4 ? '✓ Sin ofertas en ' + DIAS + ' días' : '⏳ Esperá la oferta en ' + nom(kc);
         c.appendChild(st);
+        // La etiqueta "⏳ Esperá la oferta en Coto" es el botón para pasarlo a Pendientes (avisa cuando entra en oferta en este súper)
+        if (st.tagName === 'BUTTON') {
+          st.type = 'button'; st.classList.add('tcm-pb');
+          const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; st.classList.toggle('on', !!ps);
+            st.textContent = ps ? '✓ En Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
+            st.title = ps ? 'Tocá para sacarlo de Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
+          pintarP();
+          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k); pintarP(); });
+        }
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
           const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(kc)));
@@ -714,18 +726,6 @@
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
           : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
         c.append(el('div', 'tcm-tip', tip));
-        // ⏳ Pasar a "Pendientes": la app lo saca de la lista y avisa por mail cuando entra en oferta (lo provee la app con window.tcPendiente)
-        if (cat === 2 && window.tcPendiente && p.ean) {
-          const pb = el('button', 'tcb-pend'); pb.type = 'button';
-          // Desde acá avisa solo cuando entre en oferta en ESTE súper (el principal); desde Comparar precios, en cualquiera
-          const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : (window.tcEsPendiente(p.ean) ? k : null); pb.classList.toggle('on', !!ps);
-            pb.textContent = ps ? '✓ En Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '🔔 Pasar a Pendientes: avisame cuando esté en oferta en ' + nom(k);
-            pb.title = ps ? 'Tocá para sacarlo de Pendientes' : ''; };
-          pintarP();
-          pb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k); pintarP(); });
-          pb.addEventListener('keydown', e => e.stopPropagation());
-          c.appendChild(pb);
-        }
         // ✓ Lo compré: queda en "Mis ahorros" con lo que pagaste hoy en esta tienda y su precio normal
         {
           const q = p.qty || 1, enP = x.stock ? x.stock.enP : (cat === 0 ? q : 0);
