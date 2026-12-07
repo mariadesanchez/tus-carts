@@ -90,6 +90,7 @@
   .tcm-st{justify-self:start;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px}
   button.tcm-pb{border:0;font:inherit;font-size:13.5px;font-weight:800;padding:7px 14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#F472B6,#E83E8C);box-shadow:0 3px 0 #B8236A;text-align:left}
   button.tcm-pb:active{transform:translateY(2px);box-shadow:0 1px 0 #B8236A}
+  button.tcm-pb:disabled,.tcb-pend:disabled{opacity:1;cursor:default}
   button.tcm-pb.on{background:linear-gradient(180deg,#A5D16B,#6FAE3A);box-shadow:0 3px 0 #4F8A25;color:#fff}
   .tcm-st.ok{background:#E8F5D9;color:#4A7A1E}.tcm-st.esp{background:#FFE3EE;color:#D3125F}.tcm-st.sin{background:color-mix(in srgb,var(--ink,#000) 8%,var(--card,#fff));color:var(--muted,#777)}
   .tcm-pr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -692,8 +693,8 @@
         if (st.tagName === 'BUTTON') {
           st.type = 'button'; st.classList.add('tcm-pb');
           const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; st.classList.toggle('on', !!ps);
-            st.textContent = ps ? '✓ En Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
-            st.title = ps ? 'Tocá para sacarlo de Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
+            st.textContent = ps ? '✓ Ya está en Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
+            st.disabled = !!ps; st.title = ps ? 'Para sacarlo, abrí la lista ⏳ Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
           pintarP();
           st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k); pintarP(); });
         }
@@ -725,7 +726,7 @@
           if (window.tcPendiente && p.ean) {
             const b2 = el('button', 'tcm-st tcm-pb'); b2.type = 'button'; b2.style.marginTop = '8px'; b2.style.display = 'block';
             const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
-              b2.textContent = ps ? '✓ En Pendientes: te avisamos cuando vuelva el ' + Math.round(m.pct * 100) + '% off en ' + nom(k) : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; };
+              b2.textContent = ps ? '✓ Ya está en Pendientes' : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; b2.disabled = !!ps; };
             pin();
             b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct); pin(); });
             d.appendChild(b2);
