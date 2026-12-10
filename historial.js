@@ -99,6 +99,12 @@
   .tcm-v.mejor{background-color:#7CB342;background-image:linear-gradient(#A5D16B,#7CB342);color:#fff;border-bottom-color:#5E8F2A}
   .tcm-v.mejor::before{content:"✓ "}
   .tcm-v.chico{font-size:15.5px;padding:4px 10px}
+  /* Precio de hoy cuando no es el mejor de los últimos 30 días (hay que esperar): en rojo */
+  .tcm-v.rojo{background:#FDE4E4;color:#C62828;border-bottom-color:#EBAAAA}
+  .tcm-w .rojo-t{color:#C62828;font-weight:700}
+  .tcm-w .verde-t{color:#3F7A12;font-weight:700}
+  @media (prefers-color-scheme:dark){.tcm-v.rojo{background:#4A1F22;color:#FF8A80;border-bottom-color:#7A3035}.tcm-w .rojo-t{color:#FF8A80}.tcm-w .verde-t{color:#9CCC65}}
+  [data-theme=dark] .tcm-v.rojo{background:#4A1F22;color:#FF8A80;border-bottom-color:#7A3035}[data-theme=dark] .tcm-w .rojo-t{color:#FF8A80}[data-theme=dark] .tcm-w .verde-t{color:#9CCC65}
   .tcm-w{font-size:13px;color:var(--muted,#777);line-height:1.35}
   .tcm-w b{color:var(--ink,#1b2140)}
   .tcm-w s{text-decoration-thickness:1.5px;white-space:nowrap}
@@ -704,10 +710,11 @@
           if (cat === 0) w.append(' · normal ', el('s', '', fmt(h.reg)));
           r1.appendChild(w); c.appendChild(r1);
         } else {
-          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v', fmt(h.p)));
-          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta'); r1.appendChild(w); c.appendChild(r1);
+          // En rojo: el precio de hoy (no es el mejor de los últimos 30 días). En verde: el mejor, solo si el súper vuelve a publicar esa oferta
+          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v rojo', fmt(h.p)));
+          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta', el('br'), el('span', 'rojo-t', 'No es el mejor precio de los últimos ' + DIAS + ' días')); r1.appendChild(w); c.appendChild(r1);
           const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(x.precio)));
-          const w2 = el('div', 'tcm-w'); w2.append('Si vuelve la oferta de ', el('b', '', Math.round(x.w.pct * 100) + '% off'), ' que tuvo ' + nom(kc) + ' ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) && !/^\s*\d+\s*%/.test(corta(x.w.promo)) ? ' (' + corta(x.w.promo) + ')' : ''));
+          const w2 = el('div', 'tcm-w'); w2.append(el('span', 'verde-t', 'El más conveniente'), ', solo si ' + nom(kc) + ' vuelve a publicar la oferta de ', el('b', '', Math.round(x.w.pct * 100) + '% off'), ' que tuvo ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) && !/^\s*\d+\s*%/.test(corta(x.w.promo)) ? ' (' + corta(x.w.promo) + ')' : ''));
           if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
           r2.appendChild(w2); c.appendChild(r2);
         }
@@ -737,7 +744,7 @@
         const tip = cat === 0 && x.stock ? '👉 Compralo hoy en ' + nom(kc) + (x.ah > 0.5 ? ': ahorrás ' + fmt(x.ah) + ', o ' + fmt(x.ah + x.stock.extra) + ' llevando ' + x.stock.lleva + '.' : ' llevando ' + x.stock.lleva + ': ahorrás ' + fmt(x.stock.extra) + '.')
           : cat === 0 ? '👉 Compralo hoy en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.'
           : cat === 4 ? '👉 Compralo hoy en ' + nom(kc) + ': en ' + DIAS + ' días no tuvo ninguna oferta más baja que su precio de hoy.'
-          : '👉 Si podés esperar, apuntá a ' + fmt(x.precio) + ' en ' + nom(kc) + ': ahorrás ' + fmt(x.ah) + '.';
+          : '👉 Si podés esperar y ' + nom(kc) + ' vuelve a publicar esa oferta, pagás ' + fmt(x.precio) + ': ahorrás ' + fmt(x.ah) + '.';
         c.append(el('div', 'tcm-tip', tip));
         // ✓ Lo compré: queda en "Mis ahorros" con lo que pagaste hoy en esta tienda y su precio normal
         {
