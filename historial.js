@@ -87,6 +87,7 @@
   .tcm-c .tch-ph{width:74px;height:74px;border-radius:14px;grid-row:span 2}
   .tcm-c > .tcm-pr,.tcm-c > .tcm-w{grid-column:1 / -1}
   .tcm-n{font-weight:800;font-size:15.5px;line-height:1.3}
+  .tcm-m{display:block;font-size:12px;font-weight:600;color:#6B6478;margin-top:2px}
   .tcm-st{justify-self:start;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px}
   button.tcm-pb{border:0;font:inherit;font-size:13.5px;font-weight:800;padding:7px 14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#F472B6,#E83E8C);box-shadow:0 3px 0 #B8236A;text-align:left}
   button.tcm-pb:active{transform:translateY(2px);box-shadow:0 1px 0 #B8236A}
@@ -587,6 +588,19 @@
     else cuerpo.appendChild(el('div', 'tch-msg', 'Todavía no hay precios de hoy para estos productos. Se guardan todos los días desde que están en la lista.'));
   }
 
+  // Precio por kilo o litro, calculado con el tamaño del nombre ("500 ml", "170 g", "6 x 1,5 L") y el precio de hoy
+  function porMedida(nombre, precio){
+    const t = String(nombre || '').toLowerCase().replace(/,/g, '.');
+    const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kgs?|kilos?|grs?|gramos|g|lts?|litros?|l|ml|cc|cm3)\b/);
+    if (!m || !(precio > 0)) return '';
+    let cant = (+m[1] || 1) * parseFloat(m[2]), u = m[3], med = 'litro';
+    if (/^(kg|kgs|kilo|kilos)$/.test(u)) med = 'kilo';
+    else if (/^(g|gr|grs|gramos)$/.test(u)) { cant /= 1000; med = 'kilo'; }
+    else if (/^(ml|cc|cm3)$/.test(u)) cant /= 1000;
+    if (!(cant > 0)) return '';
+    const v = Math.round(precio / cant);
+    return v >= 1 ? fmt(v) + ' el ' + med : '';
+  }
   // ---------- Siempre los mejores precios: ahorro de la lista en una tienda, por prioridad ----------
   // Estrategia: toda la lista en UNA tienda (la elegida), cada producto en el día justo:
   // en oferta hoy → comprá hoy; tuvo una oferta más baja en 30 días → esperá la oferta; sin ofertas → comprá hoy.
@@ -691,6 +705,7 @@
       const tarjeta = x => {
         const { p, cat, kc, h } = x, c = el('div', 'tcm-c'); c.setAttribute('role', 'button'); c.tabIndex = 0;
         c.append(foto(p), el('div', 'tcm-n', (p.qty > 1 ? p.qty + ' × ' : '') + p.name));
+        { const pm = porMedida(p.name, h && h.p); if (pm) c.querySelector('.tcm-n').appendChild(el('small', 'tcm-m', pm)); }
         const ok = cat === 0 || cat === 4;
         const st = el(cat === 2 && window.tcPendiente && p.ean ? 'button' : 'div', 'tcm-st ' + (ok ? 'ok' : 'esp'));
         st.textContent = cat === 0 ? '🔥 En oferta hoy' + (corta(h.promo) ? ' · ' + corta(h.promo) : '') : cat === 4 ? '✓ Sin ofertas en ' + DIAS + ' días' : '⏳ Esperá la oferta en ' + nom(kc);
