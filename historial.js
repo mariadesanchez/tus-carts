@@ -598,6 +598,7 @@
     else if (/^(g|gr|grs|gramos)$/.test(u)) { cant /= 1000; med = 'kilo'; }
     else if (/^(ml|cc|cm3)$/.test(u)) cant /= 1000;
     if (!(cant > 0)) return '';
+    if (/perfu/i.test(location.hostname)) { const c = Math.round(precio / cant / 10); return c >= 1 ? fmt(c) + ' cada 100 ' + (med === 'kilo' ? 'g' : 'ml') : ''; }   // perfumería: cada 100 g o 100 ml
     const v = Math.round(precio / cant);
     return v >= 1 ? fmt(v) + ' el ' + med : '';
   }
