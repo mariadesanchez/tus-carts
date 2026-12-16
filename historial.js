@@ -106,6 +106,14 @@
   .tcm-w .verde-t{color:#3F7A12;font-weight:700}
   @media (prefers-color-scheme:dark){.tcm-v.rojo{background:#4A1F22;color:#FF8A80;border-bottom-color:#7A3035}.tcm-w .rojo-t{color:#FF8A80}.tcm-w .verde-t{color:#9CCC65}}
   [data-theme=dark] .tcm-v.rojo{background:#4A1F22;color:#FF8A80;border-bottom-color:#7A3035}[data-theme=dark] .tcm-w .rojo-t{color:#FF8A80}[data-theme=dark] .tcm-w .verde-t{color:#9CCC65}
+  .tcm-dos{grid-column:1 / -1;margin:6px 0 2px;border:1px solid #F3C6D9;border-radius:12px;overflow:hidden;font-size:15px}
+  .tcm-dos > div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 12px}
+  .tcm-dos > div + div{border-top:1px dashed #F3C6D9;background:#FFF4F8}
+  .tcm-dos b{font-size:17px;font-weight:900;white-space:nowrap}
+  .tcm-dos .esp-p{color:#B5306A}
+  .tcm-dos small{display:block;padding:0 12px 8px;background:#FFF4F8;font-size:12.5px;color:var(--muted,#777);line-height:1.35}
+  [data-theme=dark] .tcm-dos > div + div,[data-theme=dark] .tcm-dos small{background:transparent}[data-theme=dark] .tcm-dos .esp-p{color:#FF7FB0}
+  @media (prefers-color-scheme:dark){.tcm-dos > div + div,.tcm-dos small{background:transparent}.tcm-dos .esp-p{color:#FF7FB0}}
   .tcm-w{font-size:13px;color:var(--muted,#777);line-height:1.35}
   .tcm-w b{color:var(--ink,#1b2140)}
   .tcm-w s{text-decoration-thickness:1.5px;white-space:nowrap}
@@ -726,13 +734,14 @@
           if (cat === 0) w.append(' · normal ', el('s', '', fmt(h.reg)));
           r1.appendChild(w); c.appendChild(r1);
         } else {
-          // En rojo: el precio de hoy (no es el mejor de los últimos 30 días). En verde: el mejor, solo si el súper vuelve a publicar esa oferta
-          const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v rojo', fmt(h.p)));
-          const w = el('div', 'tcm-w'); w.append('Hoy en ', el('b', '', nom(k)), ' · sin oferta', el('br'), el('span', 'rojo-t', 'No es el mejor precio de los últimos ' + DIAS + ' días')); r1.appendChild(w); c.appendChild(r1);
-          const r2 = el('div', 'tcm-pr'); r2.append(el('span', 'tcm-v mejor chico', fmt(x.precio)));
-          const w2 = el('div', 'tcm-w'); w2.append(el('span', 'verde-t', 'El más conveniente'), ', solo si ' + nom(kc) + ' vuelve a publicar la oferta de ', el('b', '', Math.round(x.w.pct * 100) + '% off'), ' que tuvo ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) && !/^\s*\d+\s*%/.test(corta(x.w.promo)) ? ' (' + corta(x.w.promo) + ')' : ''));
-          if (x.w.suc) w2.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
-          r2.appendChild(w2); c.appendChild(r2);
+          // Simple: "Precio hoy" y "Si esperás la oferta", con la oferta que tuvo como aclaración
+          const d = el('div', 'tcm-dos'), f1 = el('div'), f2 = el('div');
+          const cu = p.qty > 1 ? ' (cada una)' : '';
+          f1.append(el('span', '', 'Precio hoy en ' + nom(k) + cu), el('b', '', fmt(h.p)));
+          f2.append(el('span', '', 'Si esperás la oferta' + cu), el('b', 'esp-p', fmt(x.precio)));
+          const nt = el('small', '', 'Si ' + nom(kc) + ' vuelve a publicar el ' + Math.round(x.w.pct * 100) + '% off que tuvo ' + rango(x.w.a, x.w.b) + (corta(x.w.promo) && !/^\s*\d+\s*%/.test(corta(x.w.promo)) ? ' (' + corta(x.w.promo) + ')' : '') + '.');
+          if (x.w.suc) nt.append(' ', el('span', 'tcb-suc', '🏬 en sucursal'));
+          d.append(f1, f2, nt); c.appendChild(d);
         }
         if (x.stock) {
           const d = el('div', 'tcb-stk'), s0 = x.stock;
