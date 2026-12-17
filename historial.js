@@ -732,7 +732,7 @@
         if (st.tagName === 'BUTTON') {
           st.type = 'button'; st.classList.add('tcm-pb');
           const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; st.classList.toggle('on', !!ps);
-            st.textContent = ps ? '✓ Ya está en Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
+            st.textContent = ps ? '✓ Ya está en Pendientes' : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
             st.disabled = !!ps; st.title = ps ? 'Para sacarlo, abrí la lista ⏳ Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
           const mot = () => ({ pct: x.w && x.w.pct, a: x.w && x.w.a, b: x.w && x.w.b, s: k, promo: x.w && x.w.promo, hoy: 0, hoyP: h.p, est: x.precio, ah: x.ah, otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null });
           // Casilla para elegir varios y pasarlos juntos (barra arriba de la sección)
