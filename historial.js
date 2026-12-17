@@ -84,6 +84,14 @@
   .tcm-sec i{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--ink,#000) 8%,var(--card,#fff));color:var(--ink,#1b2140)}
   .tcm-c{background:var(--card,#fff);border:2px solid color-mix(in srgb,var(--grape,#FF2E7E) 16%,var(--line,#eee));border-bottom-width:5px;border-radius:18px;
     padding:12px;margin:0 0 10px;cursor:pointer;display:grid;grid-template-columns:74px 1fr;gap:6px 14px;align-items:start}
+  .tcm-c.con-sel{position:relative;padding-right:40px}
+  .tcm-sel{position:absolute;top:12px;right:12px;width:22px;height:22px;margin:0;accent-color:#E0115F;cursor:pointer}
+  .tcm-pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#FFF4F8;border:1.5px solid #F6C9DC}
+  .tcm-all{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer}
+  .tcm-all input{width:20px;height:20px;margin:0;accent-color:#E0115F}
+  .tcm-pall{border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(180deg,#FF5C9A,#E0115F);box-shadow:0 3px 0 #A80A47;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+  .tcm-pall:active{transform:translateY(2px);box-shadow:0 1px 0 #A80A47}
+  @media (prefers-color-scheme:dark){.tcm-pbar{background:transparent}}
   .tcm-c .tch-ph{width:74px;height:74px;border-radius:14px;grid-row:span 2}
   .tcm-c > .tcm-pr,.tcm-c > .tcm-w{grid-column:1 / -1}
   .tcm-n{font-weight:800;font-size:15.5px;line-height:1.3}
@@ -725,8 +733,16 @@
           const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; st.classList.toggle('on', !!ps);
             st.textContent = ps ? '✓ Ya está en Pendientes: te avisamos cuando esté en oferta ' + (ps === 'todos' ? 'en cualquier súper' : 'en ' + nom(ps)) : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
             st.disabled = !!ps; st.title = ps ? 'Para sacarlo, abrí la lista ⏳ Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
-          pintarP();
-          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, null, { pct: x.w && x.w.pct, a: x.w && x.w.a, b: x.w && x.w.b, s: k, promo: x.w && x.w.promo, hoy: 0, hoyP: h.p, est: x.precio, ah: x.ah, otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null }); pintarP(); });
+          const mot = () => ({ pct: x.w && x.w.pct, a: x.w && x.w.a, b: x.w && x.w.b, s: k, promo: x.w && x.w.promo, hoy: 0, hoyP: h.p, est: x.precio, ah: x.ah, otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null });
+          // Casilla para elegir varios y pasarlos juntos (barra arriba de la sección)
+          const ck = el('input', 'tcm-sel'); ck.type = 'checkbox'; ck.setAttribute('aria-label', 'Elegir ' + p.name);
+          ck.addEventListener('click', e => e.stopPropagation()); ck.addEventListener('change', () => { if (c._cambio) c._cambio(); });
+          c.appendChild(ck); c.classList.add('con-sel');
+          const pintarP0 = pintarP;
+          c._pend = () => { const ok = window.tcPendiente(p.ean, k, null, null, mot(), true); pintarP0(); ck.checked = false; ck.hidden = !!(window.tcPendDe && window.tcPendDe(p.ean)); return ok; };
+          c._ck = ck; c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean));
+          pintarP(); ck.hidden = c._ya();
+          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, null, mot()); pintarP(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
         }
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
@@ -804,7 +820,29 @@
         const sub = ys.reduce((a, x) => a + x.ah, 0);
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? (c === 2 ? ' · esperando ahorrás ' : ' · ahorrás ') + fmt(sub) + (c === 2 ? ' más' : '') : '')));
         zona.appendChild(gh);
-        ys.sort((u, w) => w.ah - u.ah).forEach(x => zona.appendChild(tarjeta(x)));
+        const cards = ys.sort((u, w) => w.ah - u.ah).map(x => tarjeta(x));
+        // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
+        const conP = cards.filter(cd => cd._pend);
+        if (c === 2 && conP.length > 1) {
+          const bar = el('div', 'tcm-pbar'), lb = el('label', 'tcm-all'), all = el('input'); all.type = 'checkbox';
+          lb.append(all, el('span', '', 'Elegir todos'));
+          const bt = el('button', 'tcm-pall'); bt.type = 'button';
+          const libres = () => conP.filter(cd => !cd._ya()), elegidas = () => libres().filter(cd => cd._ck.checked);
+          const pintarBar = () => { const L = libres(), E = elegidas();
+            bar.hidden = !L.length;
+            all.checked = L.length > 0 && E.length === L.length; all.indeterminate = E.length > 0 && E.length < L.length;
+            bt.textContent = E.length ? '⏳ Pasar ' + (E.length === 1 ? 'el elegido' : 'los ' + E.length + ' elegidos') + ' a Pendientes' : '⏳ Pasar ' + (L.length === 1 ? 'este producto' : 'los ' + L.length) + ' a Pendientes'; };
+          all.addEventListener('change', () => { libres().forEach(cd => { cd._ck.checked = all.checked; }); pintarBar(); });
+          bt.addEventListener('click', () => {
+            const E = elegidas(), lote = E.length ? E : libres(); let n = 0;
+            lote.forEach(cd => { if (cd._pend()) n++; });
+            pintarBar();
+            if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando entren en oferta en ' + nom(k));
+          });
+          conP.forEach(cd => { cd._cambio = pintarBar; });
+          bar.append(lb, bt); pintarBar(); zona.appendChild(bar);
+        }
+        cards.forEach(cd => zona.appendChild(cd));
       });
       if (soloCat != null) {
         const v = el('button', 'tct-mas2', 'Ver todos los productos ›'); v.type = 'button';
