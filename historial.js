@@ -87,6 +87,7 @@
   .tcm-c.con-sel{position:relative;padding-right:40px}
   .tcm-sel{position:absolute;top:12px;right:12px;width:22px;height:22px;margin:0;accent-color:#E0115F;cursor:pointer}
   .tcm-pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#FFF4F8;border:1.5px solid #F6C9DC}
+  .tcm-pnota{flex-basis:100%;font-size:13.5px;color:#6B6478}
   .tcm-all{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer}
   .tcm-all input{width:20px;height:20px;margin:0;accent-color:#E0115F}
   .tcm-pall{border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(180deg,#FF5C9A,#E0115F);box-shadow:0 3px 0 #A80A47;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
@@ -775,8 +776,15 @@
             const b2 = el('button', 'tcm-st tcm-pb'); b2.type = 'button'; b2.style.marginTop = '8px'; b2.style.display = 'block';
             const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
               b2.textContent = ps ? '✓ Ya está en Pendientes' : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; b2.disabled = !!ps; };
-            pin();
-            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct, { pct: m.pct, a: m.a, b: m.b, s: k, promo: m.promo, hoy: m.hoyPct, hoyP: h.p, est: m.est, ah: Math.max(0, (h.p - m.est) * (p.qty || 1)), otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null }); pin(); });
+            const mot2 = () => ({ pct: m.pct, a: m.a, b: m.b, s: k, promo: m.promo, hoy: m.hoyPct, hoyP: h.p, est: m.est, ah: Math.max(0, (h.p - m.est) * (p.qty || 1)), otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null });
+            // Casilla para elegir varios y pasarlos juntos (barra arriba de la sección)
+            const ck = el('input', 'tcm-sel'); ck.type = 'checkbox'; ck.setAttribute('aria-label', 'Elegir ' + p.name);
+            ck.addEventListener('click', e => e.stopPropagation()); ck.addEventListener('change', () => { if (c._cambio) c._cambio(); });
+            c.appendChild(ck); c.classList.add('con-sel');
+            c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean)); c._ck = ck;
+            c._pend = () => { const ok = window.tcPendiente(p.ean, k, null, m.pct, mot2(), true); pin(); ck.checked = false; ck.hidden = c._ya(); return ok; };
+            pin(); ck.hidden = c._ya();
+            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct, mot2()); pin(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
             d.appendChild(b2);
           }
           c.appendChild(d);
@@ -823,7 +831,7 @@
         const cards = ys.sort((u, w) => w.ah - u.ah).map(x => tarjeta(x));
         // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
         const conP = cards.filter(cd => cd._pend);
-        if (c === 2 && conP.length > 1) {
+        if ((c === 2 || c === 0) && conP.length > 1) {
           const bar = el('div', 'tcm-pbar'), lb = el('label', 'tcm-all'), all = el('input'); all.type = 'checkbox';
           lb.append(all, el('span', '', 'Elegir todos'));
           const bt = el('button', 'tcm-pall'); bt.type = 'button';
@@ -840,6 +848,7 @@
             if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando entren en oferta en ' + nom(k));
           });
           conP.forEach(cd => { cd._cambio = pintarBar; });
+          if (c === 0) bar.appendChild(el('div', 'tcm-pnota', '🔔 Estos tuvieron una oferta mejor: pasalos a Pendientes y te avisamos cuando vuelva.'));
           bar.append(lb, bt); pintarBar(); zona.appendChild(bar);
         }
         cards.forEach(cd => zona.appendChild(cd));
