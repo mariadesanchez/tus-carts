@@ -781,7 +781,7 @@
             const ck = el('input', 'tcm-sel'); ck.type = 'checkbox'; ck.setAttribute('aria-label', 'Elegir ' + p.name);
             ck.addEventListener('click', e => e.stopPropagation()); ck.addEventListener('change', () => { if (c._cambio) c._cambio(); });
             c.appendChild(ck); c.classList.add('con-sel');
-            c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean)); c._ck = ck;
+            c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean)); c._ck = ck; c._b2 = b2;
             c._pend = () => { const ok = window.tcPendiente(p.ean, k, null, m.pct, mot2(), true); pin(); ck.checked = false; ck.hidden = c._ya(); return ok; };
             pin(); ck.hidden = c._ya();
             b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct, mot2()); pin(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
@@ -847,7 +847,7 @@
             pintarBar();
             if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando ' + (c === 0 ? 'vuelva su mejor oferta' : 'entren en oferta') + ' en ' + nom(k));
           });
-          conP.forEach(cd => { cd._cambio = pintarBar; });
+          conP.forEach(cd => { cd._cambio = pintarBar; if (cd._b2 && !cd._ya()) cd._b2.hidden = true; });   // con la barra, sin botón de a uno
           if (c === 0) bar.appendChild(el('div', 'tcm-pnota', '🔔 Estos tuvieron una oferta mejor: pasalos a Pendientes y te avisamos cuando vuelva.'));
           bar.append(lb, bt); pintarBar(); zona.appendChild(bar);
         }
