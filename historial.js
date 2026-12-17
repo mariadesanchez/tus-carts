@@ -845,7 +845,7 @@
             const E = elegidas(), lote = E.length ? E : libres(); let n = 0;
             lote.forEach(cd => { if (cd._pend()) n++; });
             pintarBar();
-            if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando entren en oferta en ' + nom(k));
+            if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando ' + (c === 0 ? 'vuelva su mejor oferta' : 'entren en oferta') + ' en ' + nom(k));
           });
           conP.forEach(cd => { cd._cambio = pintarBar; });
           if (c === 0) bar.appendChild(el('div', 'tcm-pnota', '🔔 Estos tuvieron una oferta mejor: pasalos a Pendientes y te avisamos cuando vuelva.'));
