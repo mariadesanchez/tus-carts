@@ -186,9 +186,12 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const q = new URLSearchParams(location.search);
     let ir = q.get('ir') || '';
+    const INVITADOS = ['compras-super-cart.vercel.app'];   // apps que se pueden usar sin cuenta
+    const mirar = q.get('mirar') === '1';   // la app solo pregunta si ya entraste: si no, vuelve sin cuenta y sin pedir nada
     try { const u = new URL(ir); if (u.protocol !== 'https:' || !HOSTS.includes(u.hostname)) ir = ''; } catch (_) { ir = ''; }
     let sb = null, user = null;
     const conCuenta = (url, mail) => { const u = new URL(url); u.searchParams.set('cuenta', mail); return u.toString(); };
+    const sinCuenta = url => { const u = new URL(url); u.searchParams.set('invitado', '1'); return u.toString(); };
     const limpiar = () => history.replaceState(null, '', location.pathname + (ir ? '?ir=' + encodeURIComponent(ir) : ''));
 
     function pintar(msg){
@@ -223,7 +226,7 @@
     document.getElementById('apps').addEventListener('click', e => {
       const a = e.target.closest('a.app'); if (!a) return;
       e.preventDefault();
-      if (user) location.href = conCuenta(a.href, user.email); else entrar(a.href);
+      if (user) location.href = conCuenta(a.href, user.email); else if (INVITADOS.includes(new URL(a.href).hostname)) location.href = sinCuenta(a.href); else entrar(a.href);   // Super Cart se usa sin cuenta; las otras piden ingresar
     });
 
     (async () => {
@@ -237,13 +240,14 @@
         if (q.get('salir') === '1') { ir = ''; limpiar(); if (data && data.session) { await salir(false); return; } user = null; return pintar('Cerraste sesión en todas las apps.'); }
         limpiar();
         user = data && data.session ? data.session.user : null;
+        if (!user && mirar && ir && !errG) return location.replace(sinCuenta(ir));
         if (!user) return pintar(errG ? 'No se pudo completar el ingreso. Probá de nuevo.' : ir ? 'Para entrar a esa app, primero ingresá con tu Gmail.' : '');
         // Solo entran los mails autorizados
         const { data: ok, error } = await sb.rpc('es_permitido');
-        if (!error && ok !== true) { const m = user.email; try { await sb.auth.signOut(); } catch (_) {} user = null; return pintar(esc(m) + ' no tiene acceso a Tus Carts. Pedile acceso a quien te compartió las apps.'); }
+        if (!error && ok !== true) { const m = user.email; try { await sb.auth.signOut(); } catch (_) {} user = null; if (mirar && ir) return location.replace(sinCuenta(ir)); return pintar(esc(m) + ' no tiene acceso a Tus Carts. Pedile acceso a quien te compartió las apps.'); }
         pintar();
         if (ir) { box.querySelector('.tx span').textContent = 'Entrando a la app…'; location.replace(conCuenta(ir, user.email)); }
-      } catch (_) { pintar('No pudimos conectar. Revisá tu conexión y recargá la página.'); }
+      } catch (_) { if (mirar && ir) return location.replace(sinCuenta(ir)); pintar('No pudimos conectar. Revisá tu conexión y recargá la página.'); }
     })();
   })();
 </script>
