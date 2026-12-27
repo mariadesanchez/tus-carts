@@ -179,7 +179,9 @@
     background:linear-gradient(180deg,#F472B6,#E83E8C);box-shadow:0 4px 0 #B8236A,0 6px 14px rgba(232,62,140,.25);text-shadow:0 1px 0 rgba(0,0,0,.12)}
   .tcb-pend:active{transform:translateY(2px);box-shadow:0 2px 0 #B8236A}
   .tcb-pend.on{background:linear-gradient(180deg,#A5D16B,#6FAE3A);box-shadow:0 4px 0 #4F8A25,0 6px 14px rgba(111,174,58,.25);opacity:1}
-  .tcb-stk{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#F3E8FB;border:1px solid #D9B8F0;color:#5B2C82;font-size:13px;line-height:1.4}
+  .tcb-stk{margin:6px 0 2px;padding:10px 14px;border-radius:14px;background:#E7F5DC;border:2px solid #9CCB7A;color:#2F5F12;font-size:14px;font-weight:600;line-height:1.5}
+  .tcb-stk .stk-b{font-size:15.5px;font-weight:800;color:#3D7A17}
+  .tcb-stk .stk-c b{color:#15803d;font-size:15.5px}
   .tcb-li.tcb-ls{display:block;border-top:0;margin-top:0;padding-top:0;color:#7A3FA0;font-size:13px}
   .tcb-mej{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF4E0;border:1px solid #F2C98A;color:#7A4500;font-size:13px;line-height:1.4}
   .tcb-li.tcb-lm{display:block;border-top:0;margin-top:0;padding-top:0;color:#A35F00;font-size:13px}
@@ -762,8 +764,10 @@
         }
         if (x.stock) {
           const d = el('div', 'tcb-stk'), s0 = x.stock;
-          d.append('🛍️ ', el('b', '', 'La promo es llevando ' + s0.n + '.'), ' ' + (s0.enP ? 'Con tus ' + p.qty + ' unidades solo ' + s0.enP + ' entran en la promo.' : 'Con ' + (p.qty === 1 ? '1 unidad' : p.qty + ' unidades') + ' no la aprovechás.')
-            + ' Llevá ', el('b', '', String(s0.lleva)), ' (' + s0.mas + ' más) y ahorrás ', el('b', '', fmt(s0.extra)), ' más: cada una te sale ' + fmt(x.precio) + '.');
+          // Cartel verde 🔥 (igual que el mail): lo que pagás con tu cantidad, cada una llevando las de la promo y el total
+          const hoyT = h.p * s0.enP + h.reg * (p.qty - s0.enP), c3 = el('div', 'stk-c');
+          c3.append('Por ', el('b', '', fmt(h.p * s0.lleva)), ' te llevás ' + s0.lleva + ' unidades');
+          d.append(el('div', '', 'Llevás ' + p.qty + ' → ' + fmt(hoyT)), el('div', 'stk-b', '🔥 Si llevás ' + s0.lleva + ' → ' + fmt(h.p) + ' cada una'), c3);
           c.appendChild(d);
         }
         if (x.mejor) {
