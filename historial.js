@@ -835,7 +835,8 @@
         const cards = ys.sort((u, w) => w.ah - u.ah).map(x => tarjeta(x));
         // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
         const conP = cards.filter(cd => cd._pend);
-        if ((c === 2 || c === 0) && conP.length > 1) {
+        // La barra "Pasar a Pendientes" para varios ya está arriba (en Comparar): acá solo el botón de cada producto
+        if (false && (c === 2 || c === 0) && conP.length > 1) {
           const bar = el('div', 'tcm-pbar'), lb = el('label', 'tcm-all'), all = el('input'); all.type = 'checkbox';
           lb.append(all, el('span', '', 'Elegir todos'));
           const bt = el('button', 'tcm-pall'); bt.type = 'button';
