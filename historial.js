@@ -837,8 +837,8 @@
         const cards = ys.sort((u, w) => w.ah - u.ah).map(x => tarjeta(x));
         // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
         const conP = cards.filter(cd => cd._pend);
-        // La barra "Pasar a Pendientes" para varios ya está arriba (en Comparar): acá solo el botón de cada producto
-        if (false && (c === 2 || c === 0) && conP.length > 1) {
+        // Debajo del título de la sección: casilla para elegir todos y "Pasar a Pendientes" (los elegidos o todos)
+        if ((c === 2 || c === 0) && conP.length >= 1) {
           const bar = el('div', 'tcm-pbar'), lb = el('label', 'tcm-all'), all = el('input'); all.type = 'checkbox';
           lb.append(all, el('span', '', 'Elegir todos'));
           const bt = el('button', 'tcm-pall'); bt.type = 'button';
@@ -855,7 +855,6 @@
             if (n && window.tcToast) window.tcToast('Pasamos ' + (n === 1 ? '1 producto' : n + ' productos') + ' a Pendientes: te avisaremos por mail cuando ' + (c === 0 ? 'vuelva su mejor oferta' : 'entren en oferta') + ' en ' + nom(k));
           });
           conP.forEach(cd => { cd._cambio = pintarBar; if (cd._b2 && !cd._ya()) cd._b2.hidden = true; });   // con la barra, sin botón de a uno
-          if (c === 0) bar.appendChild(el('div', 'tcm-pnota', '🔔 Estos tuvieron una oferta mejor: pasalos a Pendientes y te avisamos cuando vuelva.'));
           bar.append(lb, bt); pintarBar(); zona.appendChild(bar);
         }
         cards.forEach(cd => zona.appendChild(cd));
