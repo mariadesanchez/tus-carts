@@ -86,6 +86,7 @@
     padding:12px;margin:0 0 10px;cursor:pointer;display:grid;grid-template-columns:74px 1fr;gap:6px 14px;align-items:start}
   .tcm-c.con-sel{position:relative;padding-right:40px}
   .tcm-sel{position:absolute;top:12px;right:12px;width:22px;height:22px;margin:0;accent-color:#E0115F;cursor:pointer}
+  .tcm-rub{margin:16px 2px 6px;font-weight:900;font-size:15px;color:#7B3FB0;letter-spacing:.2px}
   .tcm-pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#FFF4F8;border:1.5px solid #F6C9DC}
   .tcm-pnota{flex-basis:100%;font-size:13.5px;color:#6B6478}
   .tcm-all{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer}
@@ -834,7 +835,9 @@
         const sub = ys.reduce((a, x) => a + x.ah, 0);
         const gh = el('div', 'tcb-gh'); gh.append(el('b', '', t), el('span', '', ys.length + (ys.length === 1 ? ' producto' : ' productos') + (sub > 0.5 ? (c === 2 ? ' · esperando ahorrás ' : ' · ahorrás ') + fmt(sub) + (c === 2 ? ' más' : '') : '')));
         zona.appendChild(gh);
-        const cards = ys.sort((u, w) => w.ah - u.ah).map(x => tarjeta(x));
+        // Ordenados por rubro (limpieza, congelados, latas…) y, dentro de cada rubro, por lo que se ahorra
+        const rubro = x => window.tcRubroDe ? window.tcRubroDe(x.p.name) : { k: '', t: '', o: 0 };
+        const cards = ys.sort((u, w) => (rubro(u).o - rubro(w).o) || (w.ah - u.ah)).map(x => { const cd = tarjeta(x); cd._rub = rubro(x); return cd; });
         // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
         const conP = cards.filter(cd => cd._pend);
         // Debajo del título de la sección: casilla para elegir todos y "Pasar a Pendientes" (los elegidos o todos)
@@ -857,7 +860,8 @@
           conP.forEach(cd => { cd._cambio = pintarBar; if (cd._b2 && !cd._ya()) cd._b2.hidden = true; });   // con la barra, sin botón de a uno
           bar.append(lb, bt); pintarBar(); zona.appendChild(bar);
         }
-        cards.forEach(cd => zona.appendChild(cd));
+        let rubAnt = null;
+        cards.forEach(cd => { if (cd._rub && cd._rub.t && cd._rub.k !== rubAnt) { zona.appendChild(el('div', 'tcm-rub', cd._rub.t)); rubAnt = cd._rub.k; } zona.appendChild(cd); });
       });
       if (soloCat != null) {
         const v = el('button', 'tct-mas2', 'Ver todos los productos ›'); v.type = 'button';
