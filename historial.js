@@ -734,8 +734,8 @@
         if (st.tagName === 'BUTTON') {
           st.type = 'button'; st.classList.add('tcm-pb');
           const pintarP = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; st.classList.toggle('on', !!ps);
-            st.textContent = ps ? '✓ Ya está en Pendientes' : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
-            st.disabled = !!ps; st.title = ps ? 'Para sacarlo, abrí la lista ⏳ Pendientes' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
+            st.textContent = ps ? '✓ Ya está en Pendientes · Sacar' : '⏳ Esperá la oferta en ' + nom(kc) + ' · 🔔 Avisame';
+            st.disabled = false; st.title = ps ? 'Tocá para sacarlo de Pendientes: vuelve a tu lista' : 'Lo pasamos a Pendientes y te avisamos por mail cuando entre en oferta en ' + nom(kc); };
           const mot = () => ({ pct: x.w && x.w.pct, a: x.w && x.w.a, b: x.w && x.w.b, s: k, promo: x.w && x.w.promo, hoy: 0, hoyP: h.p, est: x.precio, ah: x.ah, otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null });
           // Casilla para elegir varios y pasarlos juntos (barra arriba de la sección)
           const ck = el('input', 'tcm-sel'); ck.type = 'checkbox'; ck.setAttribute('aria-label', 'Elegir ' + p.name);
@@ -745,7 +745,9 @@
           c._pend = () => { const ok = window.tcPendiente(p.ean, k, null, null, mot(), true); pintarP0(); ck.checked = false; ck.hidden = !!(window.tcPendDe && window.tcPendDe(p.ean)); return ok; };
           c._ck = ck; c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean));
           pintarP(); ck.hidden = c._ya();
-          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, null, mot()); pintarP(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
+          st.addEventListener('click', e => { e.preventDefault(); e.stopPropagation();
+            if (c._ya() && window.tcSacarPend) window.tcSacarPend(p.ean); else window.tcPendiente(p.ean, k, null, null, mot());
+            pintarP(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
         }
         if (ok) {
           const r1 = el('div', 'tcm-pr'); r1.append(el('span', 'tcm-v mejor', fmt(x.precio)));
@@ -779,7 +781,7 @@
           if (window.tcPendiente && p.ean) {
             const b2 = el('button', 'tcm-st tcm-pb'); b2.type = 'button'; b2.style.marginTop = '8px'; b2.style.display = 'block';
             const pin = () => { const ps = window.tcPendDe ? window.tcPendDe(p.ean) : null; b2.classList.toggle('on', !!ps);
-              b2.textContent = ps ? '✓ Ya está en Pendientes' : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; b2.disabled = !!ps; };
+              b2.textContent = ps ? '✓ Ya está en Pendientes · Sacar' : '🔔 Pasar a Pendientes: avisame cuando vuelva el ' + Math.round(m.pct * 100) + '% off'; b2.disabled = false; };
             const mot2 = () => ({ pct: m.pct, a: m.a, b: m.b, s: k, promo: m.promo, hoy: m.hoyPct, hoyP: h.p, est: m.est, ah: Math.max(0, (h.p - m.est) * (p.qty || 1)), otra: x.otra ? { k: x.otra.k, p: x.otra.p } : null });
             // Casilla para elegir varios y pasarlos juntos (barra arriba de la sección)
             const ck = el('input', 'tcm-sel'); ck.type = 'checkbox'; ck.setAttribute('aria-label', 'Elegir ' + p.name);
@@ -788,7 +790,7 @@
             c._ya = () => !!(window.tcPendDe && window.tcPendDe(p.ean)); c._ck = ck; c._b2 = b2;
             c._pend = () => { const ok = window.tcPendiente(p.ean, k, null, m.pct, mot2(), true); pin(); ck.checked = false; ck.hidden = c._ya(); return ok; };
             pin(); ck.hidden = c._ya();
-            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.tcPendiente(p.ean, k, null, m.pct, mot2()); pin(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
+            b2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (c._ya() && window.tcSacarPend) window.tcSacarPend(p.ean); else window.tcPendiente(p.ean, k, null, m.pct, mot2()); pin(); ck.hidden = c._ya(); if (c._cambio) c._cambio(); });
             d.appendChild(b2);
           }
           c.appendChild(d);
