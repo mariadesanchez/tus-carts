@@ -838,7 +838,7 @@
         // "Esperá la oferta": pasar todos o solo los elegidos a Pendientes
         const conP = cards.filter(cd => cd._pend);
         // Debajo del título de la sección: casilla para elegir todos y "Pasar a Pendientes" (los elegidos o todos)
-        if ((c === 2 || c === 0) && conP.length >= 1) {
+        if (c === 2 && conP.length >= 1) {   // solo en "Ya estuvieron en oferta" (la de los que hoy están en oferta se sacó: estaba repetida)
           const bar = el('div', 'tcm-pbar'), lb = el('label', 'tcm-all'), all = el('input'); all.type = 'checkbox';
           lb.append(all, el('span', '', 'Elegir todos'));
           const bt = el('button', 'tcm-pall'); bt.type = 'button';
